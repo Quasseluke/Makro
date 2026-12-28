@@ -164,6 +164,13 @@ nav #plus{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac
 header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header button{white-space:nowrap;flex:none}header button{padding:9px 13px}
 @media(max-width:400px){header h1{font-size:27px}.logo{width:46px;height:46px}}@media(max-width:360px){header{gap:7px}header h1{font-size:21px}.logo{width:38px;height:38px;border-radius:12px}header button{padding:8px 9px;font-size:.8rem}#streak{padding:5px 8px}}
 #detail h2:first-child{font-size:1.15rem;text-transform:none;letter-spacing:0;color:var(--fg)}
+#supp{padding:15px}.shead{display:flex;align-items:center;gap:8px}.shead .mut{flex:1}.shead .link{padding:6px 2px}
+.srow{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}.srow:first-child{margin-top:8px}
+#sList .stake{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;border-radius:0;padding:11px 0;font-weight:600}
+.stake i{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;font-style:normal;color:transparent;transition:background-color .2s,border-color .2s}
+.stake[aria-checked=true] i{background:#22b573;border-color:#22b573;color:#fff;animation:bump .4s}.stake span{min-width:0;overflow-wrap:anywhere}.stake small{display:block;color:var(--mut);font-weight:400;font-size:.82rem}
+.stake[aria-checked=true] span{opacity:.6}#sList .sx{width:auto;background:none;border:0;color:var(--mut);padding:10px 8px}
+#sForm{margin-top:12px}#sNew{margin-top:10px}
 </style>
 </head>
 <body>
@@ -187,6 +194,18 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 <div class="mut" id="wdrinks"></div>
 <div class="g" style="grid-template-columns:repeat(3,1fr);gap:6px"><button type="button" data-ml="250">+250</button><button type="button" data-ml="330">+330</button><button type="button" data-ml="500">+500</button></div>
 <button type="button" id="wundo">↶ Letztes zurück</button></div>
+</div>
+<div class="card" id="supp">
+<div class="shead"><b>💊 Supplemente</b><span class="mut" id="sCount"></span><button type="button" id="sEdit" class="link">Bearbeiten</button></div>
+<div id="sList"></div>
+<form id="sForm" hidden>
+<label>Name<input id="sName" maxlength="50" required list="sNames" autocomplete="off" placeholder="z. B. Kreatin"></label>
+<datalist id="sNames"><option>Kreatin<option>Omega-3<option>Vitamin D3<option>Vitamin K2<option>Vitamin B12<option>Vitamin C<option>Magnesium<option>Zink<option>Eisen<option>Multivitamin<option>Whey Protein<option>Elektrolyte</datalist>
+<div class="g"><label>Menge (optional)<input id="sDose" maxlength="30" autocomplete="off" placeholder="z. B. 5 g"></label>
+<label>Wann<select id="sWhen"><option value="0">Morgens</option><option value="1">Mittags</option><option value="2">Rund ums Training</option><option value="3">Abends</option><option value="4">Egal wann</option></select></label></div>
+<div class="g"><button class="p" id="sSave">Hinzufügen</button><button type="button" id="sCancel">Schließen</button></div>
+</form>
+<button type="button" id="sNew">+ Supplement hinzufügen</button>
 </div>
 <div id="list"></div>
 </div>
@@ -323,7 +342,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:NaN};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-let S={recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
+let S={supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
@@ -571,7 +590,7 @@ function render(){
     const d=el('div'),m=el('div',null,'meter'),i=el('i'),max=plan?.[x],now=max?Math.min(100,t[x]/max*100):0;
     d.style.setProperty('--col',`var(${col})`);i.style.setProperty('--from',(prev[x]||0)+'%');i.style.width=now+'%';prev[x]=now;m.append(i);
     d.append(el('div',Math.round(t[x])+' g','v'),el('div',n,'mut'),m,el('div',max?'von '+max+' g':'','mut of'));return d}));
-  week();water();
+  week();water();supps();
   $('list').replaceChildren(...(items.length?[...MEALS,undefined].flatMap(m=>{const g=items.map((x,i)=>[x,i]).filter(([x])=>x.m===m);return g.length?[mealHead(m,g.map(y=>y[0])),...g.map(([x,i])=>{
     const r=el('div',null,'row'),d=el('button'),b=el('button','✕');
     d.className='info';d.type='button';d.onclick=()=>{current={x,day};detail(x)};d.append(el('div',x.n),el('div',`${x.a} ${x.u||'g'} · ${Math.round(x.k)} kcal · E ${Math.round(x.e)} · K ${Math.round(x.c)} · F ${Math.round(x.f)}`,'mut'));
@@ -590,6 +609,44 @@ function week(){
     b.append(el('b',d.getUTCDate()));if((S.days[iso]||[]).length)b.className='hit';b.setAttribute('aria-pressed',iso===$('date').value);b.setAttribute('aria-label',d.toLocaleDateString('de-DE',{timeZone:'UTC'}));
     b.onclick=()=>{$('date').value=iso;render()};return b}));
 }
+/* Supplemente: eigene Liste, pro Tag abhaken */
+const WHEN=['Morgens','Mittags','Rund ums Training','Abends','Egal wann'];
+let suppEdit=false,suppId=null;
+const suppList=()=>Object.entries(S.supps).filter(p=>p[1]).sort((a,b)=>a[1].w-b[1].w||a[0].localeCompare(b[0]));
+function supps(){
+  const day=$('date').value,done=S.taken[day]||{},list=suppList(),n=list.filter(([id])=>done[id]).length;
+  $('sCount').textContent=list.length?(n===list.length?'alle genommen 🎉':`${n} von ${list.length}`):'';
+  $('sEdit').hidden=!list.length;$('sEdit').textContent=suppEdit?'Fertig':'Bearbeiten';
+  $('sNew').hidden=!$('sForm').hidden||(list.length>0&&!suppEdit);
+  $('sList').replaceChildren(...list.map(([id,x])=>{
+    const r=el('div',null,'srow'),b=el('button',null,'stake'),t=el('span',x.n);b.type='button';
+    t.append(el('small',[x.d,WHEN[x.w]].filter(Boolean).join(' · ')));b.append(el('i','✓'),t);
+    if(suppEdit){
+      b.firstChild.remove();b.onclick=()=>suppForm(id);b.setAttribute('aria-label',x.n+' ändern');
+      const e=el('button','✎','sx'),d=el('button','✕','sx');e.type=d.type='button';e.setAttribute('aria-label',x.n+' ändern');d.setAttribute('aria-label',x.n+' löschen');
+      e.onclick=()=>suppForm(id);
+      d.onclick=()=>{if(d.textContent==='✕'){d.textContent='Löschen?';return}delete S.supps[id];save('supps',id);if(!suppList().length)suppEdit=false;suppForm(false)};
+      r.append(b,e,d);
+    }else{
+      b.setAttribute('role','checkbox');b.setAttribute('aria-checked',!!done[id]);
+      b.onclick=()=>{const t={...(S.taken[day]||{})};if(t[id])delete t[id];else t[id]=1;S.taken[day]=t;save('taken',day);navigator.vibrate?.(20);supps();[...$('sList').querySelectorAll('.stake')][list.findIndex(p=>p[0]===id)]?.focus({preventScroll:true})};
+      r.append(b);
+    }
+    return r}));
+}
+function suppForm(id){
+  const x=id&&S.supps[id];suppId=x?id:null;$('sForm').hidden=id===false;
+  $('sName').value=x?.n||'';$('sDose').value=x?.d||'';$('sWhen').value=x?x.w:0;$('sSave').textContent=x?'Speichern':'Hinzufügen';
+  supps();if(id!==false)$('sName').focus();
+}
+$('sEdit').onclick=()=>{suppEdit=!suppEdit;suppForm(false)};
+$('sNew').onclick=()=>suppForm(null);
+$('sCancel').onclick=()=>suppForm(false);
+$('sForm').onsubmit=ev=>{
+  ev.preventDefault();const n=$('sName').value.trim();if(!n)return;
+  const id=suppId||'s'+Date.now().toString(36);S.supps[id]={n,d:$('sDose').value.trim(),w:+$('sWhen').value};save('supps',id);
+  suppId?suppForm(false):suppForm(null);
+};
 /* Wasser: Ziel etwa 35 ml je kg, zwischen 1,5 und 3,5 Litern */
 /* Getränke aus dem Tagebuch zählen mit: alkoholfrei und höchstens 100 kcal je 100 ml (also kein Pulver) */
 const DRINK=/wasser(?!melone)|sprudel|cola|fanta|sprite|limo|schorle|saft|eistee|\btee\b|kaffee|cappuccino|latte macchiato|espresso|milch(?!schoko|reis)|kakao|smoothie|shake|drink|getränk|energy|red ?bull|brühe/i;
@@ -1278,7 +1335,7 @@ if(!window.claude?.use){
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
 /* Sicherung: alles außer dem KI-Schlüssel. Laden ergänzt und überschreibt Gleiches, löscht aber nichts. */
-const PARTS=['days','weights','water','products','imp','favs','meals','recipes'],bkSay=t=>$('bkMsg').textContent=t;
+const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken'],bkSay=t=>$('bkMsg').textContent=t;
 const backup=()=>JSON.stringify({app:'makro',v:1,date:today(),data:Object.fromEntries([...PARTS,'profile','goal'].map(k=>[k,S[k]]))});
 const countDays=d=>Object.values(d||{}).filter(x=>Array.isArray(x)&&x.length).length;
 $('bkCopy').onclick=async()=>{
@@ -1297,6 +1354,7 @@ async function bkRead(t){
   const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
   const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
     products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
+    supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),
     recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
   for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
   if(obj(d.profile)&&['age','h','kg','steps'].every(k=>fin(d.profile[k]))){S.profile=d.profile;await save('profile')}
@@ -1318,7 +1376,7 @@ async function checkUpdate(){
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const v=(await r.text()).trim();if(!/^[\w-]{4,40}$/.test(v)||v===VERSION)return;
     if(new URLSearchParams(location.search).get('v')===v)return;
-    const idle=!$('v-today').hidden&&$('detail').hidden&&$('sheet').hidden;
+    const idle=!$('v-today').hidden&&$('sForm').hidden&&$('detail').hidden&&$('sheet').hidden;
     if(idle)location.replace(location.pathname+'?v='+v);
   }catch(_){}
 }
