@@ -8,10 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Makro">
-<meta name="theme-color" content="#08090b">
+<meta name="theme-color" content="#0e1013">
 <meta name="claude:search" content="Ein minimalistischer deutscher Kalorienzähler mit Barcode-Scan und Lebensmittelsuche. Er fragt Ziel, Schritte und Training ab, zeigt einen Kalorienring mit Eiweiß, Kohlenhydraten und Fett und den Gewichtsverlauf.">
 <style>
-:root{color-scheme:dark;--bg:#08090b;--card:#14161a;--fg:#f4f6f8;--mut:#8b929c;--soft:#22252b;--ac:#c6ff4a;--acfg:#0b1200;--p:#5ce1ff;--c:#ffc44d;--f:#ff6fae;--shadow:none}
+:root{color-scheme:dark;--bg:#0e1013;--card:#181b20;--fg:#f2f3f5;--mut:#9aa3b2;--line:#2b3038;--soft:#23272e;--ac:#5b8cff;--acfg:#fff;--p:#5b8cff;--c:#ffb547;--f:#ff7aa8;--shadow:0 6px 18px -12px #0006}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
 main{max-width:440px;margin:auto;padding:16px 16px 96px}
@@ -47,12 +47,12 @@ nav #plus{width:60px;height:60px;max-width:none;border-radius:50%;background:var
 #sheet button{display:flex;align-items:center;gap:14px;text-align:left;margin:4px 0;padding:16px;font-weight:600}
 #sheet svg{stroke:var(--ac)}
 .card{border:1px solid #ffffff0d}.row{border:1px solid #ffffff0d}
-h1{font-weight:800;letter-spacing:-.02em}.p,nav #plus{box-shadow:0 0 24px #c6ff4a40}
+h1{font-weight:800;letter-spacing:-.02em}.p,nav #plus{box-shadow:0 8px 20px -8px var(--ac)}
 #date{display:none}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.week button{padding:8px 0;border-radius:99px;background:none;color:var(--mut);font-size:.75rem}.week b{display:block;font-size:1.05rem;color:var(--fg)}
 .week button[aria-pressed=true]{background:var(--ac);color:var(--acfg)}.week button[aria-pressed=true] b{color:var(--acfg)}
 .hero{background:none;padding:12px 0;margin:8px 0}.hero .ring{width:240px}.hero .ring svg{width:240px;height:240px}.hero .ring b{font-size:3.6rem;font-weight:800;letter-spacing:-.03em}.hero .mut{color:var(--mut)}
-.ring svg{overflow:visible}#arc{filter:drop-shadow(0 0 4px #c6ff4a99)}
+.ring svg{overflow:visible}
 .macros>div{text-align:center;padding:14px 6px;border-radius:24px;background:color-mix(in srgb,var(--col) 14%,var(--card))}
 .mr{width:64px;height:64px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:conic-gradient(var(--col) var(--v),#ffffff14 0)}
 .mr span{width:50px;height:50px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700}
@@ -122,6 +122,39 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 .swapw{position:relative}.swap{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;font-size:16px}.swapw:focus-within{outline:2px solid var(--ac);border-radius:6px}
 .ing{padding:6px 0;border-bottom:1px solid var(--soft);font-size:.85rem}
 #aiAdd{margin-top:12px}
+/* Aussehen wie in der Workout-App */
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}main{padding:20px 16px 150px}
+h1{font-size:32px;font-weight:800;letter-spacing:-.02em}
+h2,.mhead h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700;margin:22px 0 10px}
+.card,.row{border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 18px -12px #0006}.card{padding:15px}
+.p,button.p{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 72%,#000))!important;color:#fff;box-shadow:0 8px 20px -8px var(--ac)}
+button{border-radius:14px;font-weight:600}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:11px}
+main button,.card button{background:var(--card);border:1px solid var(--line)}
+.row button,.airow button,.link{background:none!important;border:0!important}
+header{margin:0 0 16px;gap:12px}header h1{margin:0}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 72%,#000));display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -8px var(--ac);position:relative;flex:none}
+#streak{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:.9rem}
+.week{gap:4px;margin-bottom:14px}.week button{border-radius:11px;padding:7px 0;border:0!important;background:none}.week button.hit b{color:var(--ac)}.week button[aria-pressed=true]{background:var(--ac)!important;color:#fff}.week button[aria-pressed=true] b{color:#fff}
+.hero{display:flex;align-items:center;gap:12px;border-radius:24px;padding:20px;margin:0 0 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,var(--card)),var(--card) 75%);border:1px solid color-mix(in srgb,var(--ac) 35%,var(--line))}
+.hero .txt{flex:1}.hero .txt b{display:block;font-size:42px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.hero .ring{width:104px;margin:0}.hero .ring svg{width:104px;height:104px}.hero .ring svg circle{stroke-width:12}.hero .ring>div b{font-size:1.35rem;letter-spacing:0}.hero .ring>div .mut{display:none}#arc{filter:none}
+.macros{gap:8px;margin-bottom:12px}.macros>div{background:var(--card)!important;border:1px solid var(--line);border-radius:20px;padding:12px 8px}
+.macros .v{font-size:24px;font-weight:800;color:var(--col)}.macros .meter{height:8px;background:var(--bg);border-radius:9px;overflow:hidden;margin:8px 4px 5px}.macros .meter i{display:block;height:100%;border-radius:9px;background:var(--col);animation:grow 1s cubic-bezier(.2,.8,.2,1)}@keyframes grow{from{width:var(--from)}}.macros .of{font-size:.72rem}
+.water{background:var(--card)}.wtxt button{font-size:.9rem}
+.ico{width:52px;height:52px;background:color-mix(in srgb,var(--ac) 12%,var(--bg))}
+.row .plusone{color:var(--ac)}.total{background:var(--bg);border:1px solid var(--line)}
+.wbars>div>div{background:var(--bg)}
+nav{background:var(--card);border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+nav [data-v]{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;padding:6px 2px}nav [data-v] svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav #plus{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 72%,#000));color:#fff;border-radius:20px;box-shadow:0 8px 20px -8px var(--ac)}
+#plus svg.hat{left:-13px}
+.hero .ring{position:relative}.hero .txt b{font-variant-numeric:tabular-nums}.hero small{font-size:.5em;font-weight:700;margin-left:6px}.dl0{margin-bottom:6px}
+#v-today,.enter>*{min-width:0}.opt[aria-pressed=true]{border-color:var(--ac)!important}.p{border:0!important}
+@media(max-width:360px){.hero .txt b{font-size:34px}.hero .ring,.hero .ring svg{width:84px;height:84px}}
+header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header button{white-space:nowrap;flex:none}header button{padding:9px 13px}
+@media(max-width:400px){header h1{font-size:27px}.logo{width:46px;height:46px}}@media(max-width:360px){header{gap:7px}header h1{font-size:21px}.logo{width:38px;height:38px;border-radius:12px}header button{padding:8px 9px;font-size:.8rem}#streak{padding:5px 8px}}
+#detail h2:first-child{font-size:1.15rem;text-transform:none;letter-spacing:0;color:var(--fg)}
 </style>
 </head>
 <body>
@@ -129,12 +162,14 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div id="wizard" hidden></div>
 
 <div id="v-today">
-<header><h1>Heute</h1><span id="streak" hidden></span><button id="goalBtn">Mein Ziel</button></header>
+<div class="mut dl0" id="dayTxt"></div>
+<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18M18 21v-7c-2 0-3-2-3-5 0-4 2-6 3-6z"/></svg></span><h1 id="dayH">Heute</h1><span id="streak" hidden></span><button id="goalBtn">Mein Ziel</button></header>
 <input type="date" id="date" aria-label="Tag">
 <div class="week" id="week"></div>
 <div class="hero">
+<div class="txt"><div class="mut" id="lab">Noch übrig</div><b><span id="big">0</span><small>kcal</small></b><div class="mut" id="sub"></div></div>
 <div class="ring"><svg viewBox="0 0 120 120" width="200" height="200" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="9"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--ac)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg>
-<div><b id="big">0</b><span class="mut" id="sub">kcal</span></div></div>
+<div><b id="pct"></b></div></div>
 </div>
 <div class="macros" id="macros"></div>
 <div class="card water">
@@ -265,7 +300,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <button id="sFood"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5"/></svg>Lebensmittel hinzufügen</button>
 <button id="sWeight"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 10a5 5 0 0 1 8 0M12 11l2-2"/></svg>Gewicht eintragen</button>
 </div>
-<nav id="nav"><button data-v="today">Heute</button><button id="plus" aria-label="Hinzufügen" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-v="trend">Verlauf</button></nav>
+<nav id="nav"><button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Heute</button><button id="plus" aria-label="Hinzufügen" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-v="trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V4M19 20v-10"/></svg>Verlauf</button></nav>
 <script src="lib/html5-qrcode.js"></script>
 <script src="lib/zbar-wasm.js"></script>
 <script>
@@ -412,7 +447,7 @@ function show(v){
   render();window.scrollTo(0,0);
   if(v!=='wizard'){const n=$('v-'+v);n.classList.remove('enter');void n.offsetWidth;n.classList.add('enter');clearTimeout(n.t);n.t=setTimeout(()=>n.classList.remove('enter'),1800)}
 }
-$('nav').onclick=ev=>{const v=ev.target.dataset.v;if(v)show(v)};
+$('nav').onclick=ev=>{const v=ev.target.closest('[data-v]')?.dataset.v;if(v)show(v)};
 $('plus').onclick=()=>sheet($('sheet').hidden);$('veil').onclick=()=>sheet(false);
 $('goalBtn').onclick=()=>show('me');
 $('sScan').onclick=()=>{show('add');startScan()};
@@ -499,9 +534,9 @@ const prev={};let shown=0,raf=0;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function count(to){
   cancelAnimationFrame(raf);const from=shown,b=$('big');
-  if(calm.matches||from===to){shown=to;b.textContent=to;return}
+  if(calm.matches||from===to){shown=to;b.textContent=to.toLocaleString('de-DE');return}
   b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
-  let t0;const tick=t=>{t0??=t;const k=Math.min(1,(t-t0)/800);shown=Math.round(from+(to-from)*(1-(1-k)**3));b.textContent=shown;if(k<1)raf=requestAnimationFrame(tick)};
+  let t0;const tick=t=>{t0??=t;const k=Math.min(1,(t-t0)/800);shown=Math.round(from+(to-from)*(1-(1-k)**3));b.textContent=shown.toLocaleString('de-DE');if(k<1)raf=requestAnimationFrame(tick)};
   raf=requestAnimationFrame(tick);
 }
 function render(){
@@ -509,13 +544,17 @@ function render(){
   const t=items.reduce((a,x)=>({k:a.k+x.k,e:a.e+x.e,c:a.c+x.c,f:a.f+x.f}),{k:0,e:0,c:0,f:0});
   const left=S.goal?Math.round(S.goal-t.k):null;
   count(S.goal?Math.abs(left):Math.round(t.k));
-  $('sub').textContent=S.goal?(left>=0?'kcal übrig':'kcal darüber'):'kcal gegessen';
+  $('lab').textContent=S.goal?(left>=0?'Noch übrig':'Über dem Ziel'):'Gegessen';
+  $('sub').textContent=S.goal?`${Math.round(t.k).toLocaleString('de-DE')} von ${S.goal.toLocaleString('de-DE')} gegessen`:'Kein Tagesziel';
+  $('pct').textContent=S.goal?Math.round(t.k/S.goal*100)+' %':'–';
+  $('dayTxt').textContent=new Date(day).toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+  $('dayH').textContent=day===today()?'Heute':day===daysAgo(1)?'Gestern':'Tagebuch';
   $('arc').setAttribute('stroke-dasharray',(S.goal?Math.min(100,t.k/S.goal*100):0)+' 100');
   $('arc').style.opacity=t.k?1:0;
   $('macros').replaceChildren(...[['e','Eiweiß','--p'],['c','Kohlenh.','--c'],['f','Fett','--f']].map(([x,n,col])=>{
-    const d=el('div'),r=el('div',null,'mr'),max=plan?.[x],now=max?Math.min(100,t[x]/max*100):0;r.style.setProperty('--from',(prev[x]||0)+'%');prev[x]=now;
-    d.style.setProperty('--col',`var(${col})`);r.style.setProperty('--v',now+'%');
-    r.append(el('span',Math.round(t[x])));d.append(r,el('div',n),el('div',max?'von '+max+' g':'g','mut'));return d}));
+    const d=el('div'),m=el('div',null,'meter'),i=el('i'),max=plan?.[x],now=max?Math.min(100,t[x]/max*100):0;
+    d.style.setProperty('--col',`var(${col})`);i.style.setProperty('--from',(prev[x]||0)+'%');i.style.width=now+'%';prev[x]=now;m.append(i);
+    d.append(el('div',Math.round(t[x])+' g','v'),el('div',n,'mut'),m,el('div',max?'von '+max+' g':'','mut of'));return d}));
   week();water();
   $('list').replaceChildren(...(items.length?[...MEALS,undefined].flatMap(m=>{const g=items.map((x,i)=>[x,i]).filter(([x])=>x.m===m);return g.length?[mealHead(m,g.map(y=>y[0])),...g.map(([x,i])=>{
     const r=el('div',null,'row'),d=el('button'),b=el('button','✕');
@@ -532,7 +571,7 @@ function week(){
   const sel=dayNo($('date').value),last=sel<dayNo(today())-6?sel+3:dayNo(today());
   $('week').replaceChildren(...Array.from({length:7},(_,i)=>{
     const d=new Date((last-6+i)*864e5),iso=d.toISOString().slice(0,10),b=el('button',d.toLocaleDateString('de-DE',{weekday:'short',timeZone:'UTC'}));
-    b.append(el('b',d.getUTCDate()));b.setAttribute('aria-pressed',iso===$('date').value);b.setAttribute('aria-label',d.toLocaleDateString('de-DE',{timeZone:'UTC'}));
+    b.append(el('b',d.getUTCDate()));if((S.days[iso]||[]).length)b.className='hit';b.setAttribute('aria-pressed',iso===$('date').value);b.setAttribute('aria-label',d.toLocaleDateString('de-DE',{timeZone:'UTC'}));
     b.onclick=()=>{$('date').value=iso;render()};return b}));
 }
 /* Wasser: Ziel etwa 35 ml je kg, zwischen 1,5 und 3,5 Litern */
@@ -1161,7 +1200,7 @@ function snowStep(ms){
   if(plow)drawPlow(plow,'#e4eeff',ms);
 }
 function drawPlow(p,white,ms){
-  const c=pc,acc='#c6ff4a',bob=Math.sin(ms/90);
+  const c=pc,acc='#5b8cff',bob=Math.sin(ms/90);
   const box=(x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fill()},dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
   c.save();c.translate(p.x,PH);c.scale(plowDir,1);
   const m=Math.min(20,5+Math.sqrt(p.load)/2);c.fillStyle=white;c.beginPath();c.ellipse(31+m*.6,0,m,m*.8,0,Math.PI,0);c.fill();
@@ -1220,7 +1259,7 @@ if(!window.claude?.use){
 }
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-28-1533';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-28-1543';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
