@@ -71,7 +71,7 @@ ol{padding-left:20px}li{margin-bottom:6px}li::marker{color:var(--acc);font-weigh
 .meter{height:10px;background:var(--bg);border-radius:9px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc);border-radius:9px}
 #toast{position:fixed;left:16px;right:16px;top:14px;max-width:520px;margin:auto;background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:12px;text-align:center;font-weight:700;z-index:9;transform:translateY(-200%);visibility:hidden;transition:.3s}#toast.on{transform:none;visibility:visible}
 .hint{margin-top:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-size:14px}
-body.training #season{display:none}
+body.training #season{opacity:.6}
 .bare{background:transparent;border:0;padding:4px 0;border-radius:6px}textarea{font:inherit;color:inherit;resize:none;width:100%;field-sizing:content}#wname{font-size:22px;font-weight:800}
 .live{display:grid;grid-template-columns:1fr 1fr 1fr;border-block:1px solid var(--line);margin:12px -16px 4px;padding:8px 16px}.live span{display:block;font-size:12px;color:var(--mut)}.live b{font-size:17px}.live div:nth-child(2) b{color:var(--acc)}
 .xc{padding:22px 0 4px}.xc.linked{box-shadow:-16px 0 0 -12px var(--acc)}
@@ -893,7 +893,7 @@ let snow=[],plow=null,dir=1,prevT=0;
 const winter=()=>{const m=new Date().getMonth();return m===11||m<2};
 function snowStep(ms){requestAnimationFrame(snowStep);
  const dt=Math.min(.1,(ms-prevT)/1000);prevT=ms;
- const on=fx&&!still&&winter()&&!document.body.classList.contains('training');pile.hidden=!on;if(!on)return;
+ const on=fx&&!still&&winter();pile.hidden=!on;if(!on)return;
  const w=innerWidth,dpr=devicePixelRatio||1,n=Math.ceil(w/COL)+1;
  if(pile.width!==Math.round(w*dpr)){pile.width=Math.round(w*dpr);pile.height=PH*dpr}
  pile.style.bottom=$('#nav').offsetHeight+'px';
