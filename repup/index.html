@@ -751,7 +751,7 @@ function vProg(){const h=hist(),now=new Date();now.setHours(0,0,0,0);now.setDate
  const ids=[...new Set(h.flatMap(w=>w.ex.map(e=>e.id)))];
  return`<h1>Fortschritt</h1><div class="stats"><div class="card"><div class="big">${h.length}</div><div class="mut">Workouts</div></div><div class="card"><div class="big">${h.filter(w=>w.date>=now).length}</div><div class="mut">diese Woche</div></div><div class="card"><div class="big">${fmt(h.reduce((s,w)=>s+vol(w),0)/1000)}</div><div class="mut">Tonnen</div></div></div>
 <h2>Kalender</h2>${calendar()}<h2>Sätze pro Muskelgruppe</h2>${muscles()}<h2>Volumen pro Woche</h2><div class="card">${bars(weeks,'kg, Woche ab Montag')}</div><h2>Rekorde</h2>${ids.map(id=>{const r=records(id);return`<button class="card" style="width:100%;text-align:left" data-a="info" data-v="${id}"><b>${esc(ex(id).n)}</b><div class="mut">${timed(id)?r.r+' s längste Zeit':r.kg?`${fmt(r.kg)} kg max · geschätztes 1RM ${fmt(r.one)} kg`:r.r+' Wdh max'}</div></button>`}).join('')||'<p class="mut">Rekorde erscheinen nach dem ersten Workout.</p>'}
-<h2>Körpergewicht und Maße</h2>${body()}<h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button><h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
+<h2>Körpergewicht und Maße</h2>${body()}<h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
 
 /* ---------- Dialoge ---------- */
 const open=h=>{dlg.classList.remove('full');dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
@@ -800,6 +800,24 @@ function clock(){const t=$('#timer');if(!end){t.style.display='none';return}cons
  t.style.display='flex';$('#tleft').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}
 setInterval(clock,300);
 $('#tm').onclick=()=>{end-=15000;ls.set('end',end);clock()};$('#tp').onclick=()=>{end+=15000;ls.set('end',end);clock()};$('#ts').onclick=()=>{end=0;ls.set('end',0);clock()};
+
+/* ---------- Push bei Pausenende (Server: repup-push) ---------- */
+const PUSH_URL='';
+const pushReady=()=>PUSH_URL&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+function pushBox(){if(!PUSH_URL)return'';const t='<h2>Pausen-Benachrichtigung</h2>';
+ if(!pushReady())return t+'<p class="mut">Geht am iPhone nur, wenn du RepUp über das Icon am Home-Bildschirm öffnest.</p>';
+ return t+(ls.get('push',null)&&Notification.permission==='granted'?'<button class="w" data-push="off">Ausschalten</button><button class="w" data-push="test">In 10 Sekunden testen</button><p class="mut">Ist eingeschaltet.</p>':'<button class="p w" data-push="on">Einschalten</button>')}
+const pushSend=(path,seconds)=>{const endpoint=ls.get('push',null);if(PUSH_URL&&endpoint)fetch(PUSH_URL+path,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint,seconds})}).catch(()=>{})};
+async function pushOn(){if(await Notification.requestPermission()!=='granted')throw new Error('Mitteilungen wurden nicht erlaubt.');
+ const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ const k=await (await fetch(PUSH_URL+'/key')).text(),key=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});ls.set('push',sub.endpoint)}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-push]');if(!b)return;const a=b.dataset.push;
+ if(a==='test'){pushSend('/schedule',10);b.textContent='Jetzt Handy sperren …';return}
+ try{if(a==='on')await pushOn();else{pushSend('/cancel');ls.set('push',null)}render()}catch(e){b.textContent=e.message||'Hat nicht geklappt'}});
+/* jede Änderung am Pausentimer an den Server weitergeben */
+let pushed=end;
+setInterval(()=>{if(end===pushed)return;const left=end-Date.now();if(end&&left>1000)pushSend('/schedule',Math.ceil(left/1000));else if(!end&&pushed-Date.now()>1500)pushSend('/cancel');pushed=end},300);
 
 /* ---------- Aktionen ---------- */
 const newEx=(id,n=3,t={})=>({id,note:t.note||'',rest:t.rest,step:t.step,ss:t.ss,sets:[...Array(n)].map((_,j)=>({kg:'',r:'',w:t.plan?.[j]?.w,t:t.plan?.[j]?.t,p:t.plan?.[j]}))});
