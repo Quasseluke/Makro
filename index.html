@@ -152,12 +152,13 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div id="aiTools"><div class="g"><button type="button" id="mic" hidden>🎤 Diktieren</button><button type="button" id="aiPhoto">📷 Foto</button></div>
 <p><button type="button" class="p" id="aiGo">Schätzen</button></p></div>
 <div id="bridge" hidden>
-<p class="mut">Kostenlos über deine Claude-App:</p>
+<button type="button" class="p" id="locGo">Schätzen</button>
+<details style="margin-top:12px"><summary>📷 Foto über die Claude-App</summary>
 <button type="button" class="p" id="brCopy">1. Für Claude kopieren</button>
 <p class="mut">2. In der Claude-App ein Foto vom Essen anhängen, den kopierten Text dazu einfügen und senden. Danach Claudes Antwort kopieren.</p>
 <button type="button" class="p" id="brPaste">3. Antwort einfügen</button>
 <textarea id="brText" rows="2" placeholder="Oder Antwort hier einfügen" aria-label="Antwort von Claude einfügen"></textarea>
-</div>
+</details></div>
 <input type="file" id="meal" accept="image/*" capture="environment" hidden>
 <p class="mut" id="aiMsg" role="status"></p>
 <div id="aiSum"></div>
@@ -269,7 +270,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
 /* Übliche Durchschnittswerte pro 100 g: kcal, Eiweiß, Kohlenhydrate, Fett */
-const BASE=`Apfel,52,0.3,14,0.2;Banane,89,1.1,23,0.3;Orange,47,0.9,12,0.1;Erdbeeren,32,0.7,8,0.3;Weintrauben,69,0.7,18,0.2;Tomate,18,0.9,3.9,0.2;Gurke,15,0.7,3.6,0.1;Karotte,41,0.9,10,0.2;Paprika,31,1,6,0.3;Brokkoli,34,2.8,7,0.4;Kartoffel gekocht,87,1.9,20,0.1;Pommes,312,3.4,41,15;Reis gekocht,130,2.7,28,0.3;Nudeln gekocht,158,5.8,31,0.9;Haferflocken,372,13.5,59,7;Vollkornbrot,230,8,41,2;Weißbrot,265,9,49,3.2;Brötchen,280,9,55,1.5;Hähnchenbrust gegart,165,31,0,3.6;Rinderhackfleisch gegart,250,26,0,16;Schweineschnitzel paniert,260,20,12,15;Lachs,208,20,0,13;Thunfisch in Wasser,116,26,0,1;Ei,143,13,0.7,9.5;Milch 3.5%,64,3.3,4.8,3.5;Milch 1.5%,47,3.4,4.9,1.5;Naturjoghurt,61,3.5,4.7,3.5;Magerquark,67,12,4,0.2;Skyr,63,11,4,0.2;Gouda,356,25,2,27;Mozzarella,280,18,3,22;Butter,717,0.9,0.1,81;Olivenöl,884,0,0,100;Nutella,539,6.3,57.5,31;Honig,304,0.3,82,0;Zucker,387,0,100,0;Mandeln,579,21,22,50;Erdnussbutter,588,25,20,50;Schokolade Vollmilch,535,7.6,59,30;Chips,536,7,53,34;Pizza Margherita,266,11,33,10;Döner,215,13,18,10;Cola,42,0,10.6,0;Apfelsaft,46,0.1,11,0.1;Linsen gekocht,116,9,20,0.4;Kichererbsen gekocht,164,9,27,2.6;Tofu,144,17,3,9;Wasser,0,0,0,0;Birne,57,0.4,15,0.1;Kiwi,61,1.1,15,0.5;Mandarine,53,0.8,13,0.3;Heidelbeeren,57,0.7,14,0.3;Avocado,160,2,9,15;Zwiebel,40,1.1,9,0.1;Kopfsalat,15,1.4,2.9,0.2;Zucchini,17,1.2,3.1,0.3;Champignons,22,3.1,3.3,0.3;Roggenbrot,220,6,45,1.2;Brezel,280,9,55,3;Croissant,406,8,46,21;Cornflakes,378,7,84,1;Knäckebrot,350,10,65,2;Spätzle gekocht,165,6,30,2.5;Bratkartoffeln,150,2.5,20,7;Putenbrust Aufschnitt,105,21,1,2;Kochschinken,115,19,1,4;Salami,380,20,1,33;Leberkäse,285,12,2,26;Bratwurst,300,13,1,27;Wiener Würstchen,280,12,1,25;Frischkäse,250,6,3,24;Emmentaler,380,29,0,29;Feta,264,14,4,21;Hüttenkäse,98,11,3,4.3;Sahne 30%,292,2.4,3.2,30;Fruchtjoghurt,95,3.3,14,2.7;Marmelade,250,0.4,60,0.1;Mayonnaise,680,1,2,75;Ketchup,100,1.2,23,0.1;Gummibärchen,343,6.9,77,0.5;Butterkekse,440,8,74,12;Orangensaft,45,0.7,10,0.2;Bier,43,0.5,3.6,0;Latte Macchiato,50,2.8,4,2.5`
+const BASE=`Apfel,52,0.3,14,0.2;Banane,89,1.1,23,0.3;Orange,47,0.9,12,0.1;Erdbeeren,32,0.7,8,0.3;Weintrauben,69,0.7,18,0.2;Tomate,18,0.9,3.9,0.2;Gurke,15,0.7,3.6,0.1;Karotte,41,0.9,10,0.2;Paprika,31,1,6,0.3;Brokkoli,34,2.8,7,0.4;Kartoffel gekocht,87,1.9,20,0.1;Pommes,312,3.4,41,15;Reis gekocht,130,2.7,28,0.3;Nudeln gekocht,158,5.8,31,0.9;Haferflocken,372,13.5,59,7;Vollkornbrot,230,8,41,2;Weißbrot,265,9,49,3.2;Brötchen,280,9,55,1.5;Hähnchenbrust gegart,165,31,0,3.6;Rinderhackfleisch gegart,250,26,0,16;Schweineschnitzel paniert,260,20,12,15;Lachs,208,20,0,13;Thunfisch in Wasser,116,26,0,1;Ei,143,13,0.7,9.5;Milch 3.5%,64,3.3,4.8,3.5;Milch 1.5%,47,3.4,4.9,1.5;Naturjoghurt,61,3.5,4.7,3.5;Magerquark,67,12,4,0.2;Skyr,63,11,4,0.2;Gouda,356,25,2,27;Mozzarella,280,18,3,22;Butter,717,0.9,0.1,81;Olivenöl,884,0,0,100;Nutella,539,6.3,57.5,31;Honig,304,0.3,82,0;Zucker,387,0,100,0;Mandeln,579,21,22,50;Erdnussbutter,588,25,20,50;Schokolade Vollmilch,535,7.6,59,30;Chips,536,7,53,34;Pizza Margherita,266,11,33,10;Döner,215,13,18,10;Cola,42,0,10.6,0;Apfelsaft,46,0.1,11,0.1;Linsen gekocht,116,9,20,0.4;Kichererbsen gekocht,164,9,27,2.6;Tofu,144,17,3,9;Wasser,0,0,0,0;Birne,57,0.4,15,0.1;Kiwi,61,1.1,15,0.5;Mandarine,53,0.8,13,0.3;Heidelbeeren,57,0.7,14,0.3;Avocado,160,2,9,15;Zwiebel,40,1.1,9,0.1;Kopfsalat,15,1.4,2.9,0.2;Zucchini,17,1.2,3.1,0.3;Champignons,22,3.1,3.3,0.3;Roggenbrot,220,6,45,1.2;Brezel,280,9,55,3;Croissant,406,8,46,21;Cornflakes,378,7,84,1;Knäckebrot,350,10,65,2;Spätzle gekocht,165,6,30,2.5;Bratkartoffeln,150,2.5,20,7;Putenbrust Aufschnitt,105,21,1,2;Kochschinken,115,19,1,4;Salami,380,20,1,33;Leberkäse,285,12,2,26;Bratwurst,300,13,1,27;Wiener Würstchen,280,12,1,25;Frischkäse,250,6,3,24;Emmentaler,380,29,0,29;Feta,264,14,4,21;Hüttenkäse,98,11,3,4.3;Sahne 30%,292,2.4,3.2,30;Fruchtjoghurt,95,3.3,14,2.7;Marmelade,250,0.4,60,0.1;Mayonnaise,680,1,2,75;Ketchup,100,1.2,23,0.1;Gummibärchen,343,6.9,77,0.5;Butterkekse,440,8,74,12;Orangensaft,45,0.7,10,0.2;Bier,43,0.5,3.6,0;Latte Macchiato,50,2.8,4,2.5;Kaffee schwarz,2,0.1,0.3,0;Tee ungesüßt,1,0,0.2,0;Cappuccino,40,2.2,3.5,1.9;Semmel,280,9,55,1.5;Topfen mager,67,12,4,0.2;Knödel,150,4.5,28,2;Apfelstrudel,230,3,33,10;Kaiserschmarrn,230,7,30,9;Lasagne,135,8,12,6;Hamburger,250,13,28,10;Rührei,155,11,1.5,12;Pfannkuchen,220,7,28,9;Müsli,370,10,62,8;Himbeeren,43,1.2,5,0.3;Mais,90,3.2,18,1.3;Erbsen,80,5.4,12,0.4`
 .split(';').map(r=>{const [n,...v]=r.split(',');const [k,e,c,f]=v.map(Number);return{n,k,e,c,f}});
 
 /* Barcodes aus der Anleitung des Nutzers, Werte pro 100 g (nicht gegen die Packung geprüft) */
@@ -780,6 +781,54 @@ function takeDishes(l){
   dish=String((Array.isArray(l)&&l[0]?.d)||'').slice(0,60);
   aiShow();aiSay(found.length?'Schätzung. Prüf bitte die Mengen.':'Kein Essen erkannt.');
 }
+/* Beschreibung ohne KI ausrechnen: Mengen und Namen gegen die eigene Lebensmittelliste */
+const WORDNUM={ein:1,eine:1,einen:1,einem:1,einer:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,halbe:.5,halber:.5,halbes:.5,halben:.5,'½':.5};
+const ALIAS={brot:'vollkornbrot',toast:'weißbrot','käse':'gouda',huhn:'hähnchenbrust','hähnchen':'hähnchenbrust','hühnchen':'hähnchenbrust',pasta:'nudeln',spaghetti:'nudeln',joghurt:'naturjoghurt',quark:'magerquark',topfen:'topfen mager',saft:'orangensaft','öl':'olivenöl',schnitzel:'schweineschnitzel',hackfleisch:'rinderhackfleisch',faschiertes:'rinderhackfleisch',schinken:'kochschinken',burger:'hamburger',palatschinken:'pfannkuchen','erdäpfel':'kartoffel',paradeiser:'tomate',schokolade:'schokolade vollmilch',milch:'milch 1.5%',pizza:'pizza margherita',kaffee:'kaffee schwarz',tee:'tee ungesüßt',salat:'kopfsalat'};
+/* Gewicht von 1 Stück oder einer üblichen Portion, erste passende Zeile zählt */
+const PIECE=[[/^ei$/,55],[/rührei/,120],[/^apfel$|birne|orange$/,170],[/banane/,120],[/mandarine|kiwi/,75],[/tomate/,90],[/gurke/,100],[/karotte|zwiebel/,80],[/paprika/,150],[/avocado/,140],[/knäcke/,12],[/croissant/,60],[/brötchen|semmel/,60],[/brezel/,85],[/brot/,50],[/butterkeks/,5],[/butter$|mayonnaise|ketchup|nutella|honig|marmelade|erdnussbutter/,15],[/olivenöl/,10],[/zucker/,5],[/gouda|emmentaler|käse|schinken|salami|aufschnitt/,25],[/mozzarella/,125],[/feta/,50],[/joghurt|quark|skyr|topfen|hüttenkäse/,200],[/kartoffel|knödel/,100],[/reis|nudel|spätzle/,200],[/pommes/,150],[/hafer|müsli|cornflakes/,50],[/hähnchen|lachs|hackfleisch|tofu/,150],[/schnitzel/,180],[/bratwurst|leberkäse/,120],[/würstchen/,50],[/döner/,350],[/pizza/,350],[/hamburger/,200],[/lasagne/,350],[/kaiserschmarrn/,300],[/strudel/,150],[/pfannkuchen/,80],[/schokolade/,20],[/mandeln/,25],[/chips|gummib/,30],[/beeren|trauben/,125],[/bier/,500],[/cola|saft|milch|wasser|kaffee|tee|cappuccino|latte/,250]];
+const UNITS={g:1,gramm:1,kg:1000,ml:1,cl:10,l:1000,liter:1000,el:12,'esslöffel':12,tl:5,'teelöffel':5,glas:250,'gläser':250,tasse:200,tassen:200,dose:330,dosen:330,flasche:500,flaschen:500,becher:200,handvoll:30};
+const stem=w=>w.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/^eier$/,'ei').replace(/^(.{3,}?)(en|n|e|s)$/,'$1');
+const FILLER=/^(gekocht\w*|gegart\w*|gebraten\w*|scheiben?|stück\w*|portion\w*|teller|schüssel|der|die|das|etwas|bisschen|frisch\w*|groß\w*|klein\w*|von|in|aus|auf|zum|dazu|noch|ich|habe|hab|gegessen|getrunken|heute|mittags|abends|morgens|paar|mager|ungesüßt|schwarz)$/i;
+const toks=t=>t.replace(/[^a-zäöüß0-9.%\s-]/gi,' ').split(/[\s-]+/).filter(w=>w&&!FILLER.test(w)).map(stem);
+function findFood(name){
+  const find=q=>{
+    const a=toks(q);if(!a.length)return null;let best=null,top=0;
+    for(const f of foods()){
+      const b=toks(f.n);let sc=0;
+      for(const x of a)sc+=Math.max(0,...b.map(y=>x===y?1:x.length>3&&y.length>3&&(y.startsWith(x)||y.endsWith(x))?.6:0));
+      sc=sc/a.length-Math.max(0,b.length-a.length)*.05;
+      if(sc>top+1e-9){top=sc;best=f}
+    }
+    return top>=.5?best:null;
+  };
+  const w=name.toLowerCase().trim(),key=Object.keys(ALIAS).find(k=>stem(k)===stem(w));
+  const own=Object.values(S.products).find(p=>p&&p.n.toLowerCase()===w);
+  return own||(key&&find(ALIAS[key]))||find(name);
+}
+function describe(text){
+  const hits=[],miss=[];
+  const parts=text.replace(/(\d),(\d)/g,'$1.$2').split(/[,;+\n]|\s(?:und|mit|sowie|plus)\s|\.(?!\d)/i).map(x=>x.trim()).filter(Boolean);
+  for(const part of parts){
+    let n=1,unit=0;const rest=[];
+    for(const w of part.replace(/(\d)([a-zäöü])/gi,'$1 $2').split(/\s+/)){
+      const lw=w.toLowerCase();
+      if(/^\d+(\.\d+)?x?$/.test(lw))n=parseFloat(lw);
+      else if(WORDNUM[lw]!=null)n=lw.startsWith('halb')||lw==='½'?n*WORDNUM[lw]:WORDNUM[lw];
+      else if(UNITS[lw]&&!unit)unit=UNITS[lw];
+      else rest.push(w);
+    }
+    const name=rest.filter(w=>!FILLER.test(w)).join(' ');if(!name)continue;
+    const f=findFood(name);if(!f){miss.push(name);continue}
+    const g=Math.round(n*(unit||f.por||PIECE.find(([r])=>r.test(f.n.toLowerCase().replace(/ (gekocht|gegart)$/,'')))?.[1]||100));
+    if(g>0&&g<=5000)hits.push({n:f.n,g,k:f.k,e:f.e,c:f.c,f:f.f,u:unitOf(f)});
+  }
+  return{hits,miss};
+}
+$('locGo').onclick=()=>{
+  const t=$('desc').value.trim();if(!t)return aiSay('Beschreib zuerst dein Essen, z. B. „2 Eier, Brot mit Butter“.');
+  const {hits,miss}=describe(t);found=hits;dish='';aiShow();
+  aiSay((hits.length?'Übliche Mengen angenommen. Prüf bitte die Gramm.':'Nichts davon erkannt.')+(miss.length?` Nicht in deiner Liste: ${miss.join(', ')}. Leg es mit „Selbst eintragen“ an.`:''));
+};
 /* Kostenloser Weg: Text für die Claude-App kopieren, Antwort zurück einfügen */
 $('brCopy').onclick=async()=>{
   const t=mealPrompt(true,$('desc').value.trim())+' Schreib das JSON in einen Codeblock.';
