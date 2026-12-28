@@ -115,6 +115,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 .total{background:var(--soft);border-radius:18px;padding:12px;margin:8px 0;text-align:center}.tgrid{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6px}.tgrid b{display:block;font-size:1.25rem}
 .airow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--soft);font-size:.85rem}.airow>div{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}.airow .mut{font-size:.75rem}
 .airow input{width:58px;flex:none;padding:6px;text-align:right;border-radius:10px;font-size:16px}.airow button{width:auto;flex:none;padding:6px;background:none;color:var(--mut)}
+.swapw{position:relative}.swap{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;font-size:16px}.swapw:focus-within{outline:2px solid var(--ac);border-radius:6px}
 .ing{padding:6px 0;border-bottom:1px solid var(--soft);font-size:.85rem}
 #aiAdd{margin-top:12px}
 </style>
@@ -221,7 +222,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <label>Gespeicherte Datei auswählen<input type="file" id="imp" multiple accept=".json,.txt,application/json,text/plain"></label>
 <textarea id="paste" rows="2" placeholder="Oder: Text der Seite hier einfügen" aria-label="Seitentext einfügen"></textarea><button type="button" id="pasteBtn">Eingefügten Text laden</button>
 <p class="mut" id="impMsg" role="status"></p>
-<p class="mut">Daten: Open Food Facts (ODbL)</p></div>
+<p class="mut">Daten: Open Food Facts (ODbL). Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, <a href="https://www.blsdb.de/">blsdb.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, gekürzt auf die Hauptnährwerte.</p></div>
 <p class="mut" id="store"></p>
 <p class="mut">Schätzwerte, keine ärztliche Beratung. Online-Daten können Fehler haben, vergleiche mit der Packung.</p>
 </div>
@@ -270,9 +271,106 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
 /* Übliche Durchschnittswerte pro 100 g: kcal, Eiweiß, Kohlenhydrate, Fett */
-const BASE=`Apfel,52,0.3,14,0.2;Banane,89,1.1,23,0.3;Orange,47,0.9,12,0.1;Erdbeeren,32,0.7,8,0.3;Weintrauben,69,0.7,18,0.2;Tomate,18,0.9,3.9,0.2;Gurke,15,0.7,3.6,0.1;Karotte,41,0.9,10,0.2;Paprika,31,1,6,0.3;Brokkoli,34,2.8,7,0.4;Kartoffel gekocht,87,1.9,20,0.1;Pommes,312,3.4,41,15;Reis gekocht,130,2.7,28,0.3;Nudeln gekocht,158,5.8,31,0.9;Haferflocken,372,13.5,59,7;Vollkornbrot,230,8,41,2;Weißbrot,265,9,49,3.2;Brötchen,280,9,55,1.5;Hähnchenbrust gegart,165,31,0,3.6;Rinderhackfleisch gegart,250,26,0,16;Schweineschnitzel paniert,260,20,12,15;Lachs,208,20,0,13;Thunfisch in Wasser,116,26,0,1;Ei,143,13,0.7,9.5;Milch 3.5%,64,3.3,4.8,3.5;Milch 1.5%,47,3.4,4.9,1.5;Naturjoghurt,61,3.5,4.7,3.5;Magerquark,67,12,4,0.2;Skyr,63,11,4,0.2;Gouda,356,25,2,27;Mozzarella,280,18,3,22;Butter,717,0.9,0.1,81;Olivenöl,884,0,0,100;Nutella,539,6.3,57.5,31;Honig,304,0.3,82,0;Zucker,387,0,100,0;Mandeln,579,21,22,50;Erdnussbutter,588,25,20,50;Schokolade Vollmilch,535,7.6,59,30;Chips,536,7,53,34;Pizza Margherita,266,11,33,10;Döner,215,13,18,10;Cola,42,0,10.6,0;Apfelsaft,46,0.1,11,0.1;Linsen gekocht,116,9,20,0.4;Kichererbsen gekocht,164,9,27,2.6;Tofu,144,17,3,9;Wasser,0,0,0,0;Birne,57,0.4,15,0.1;Kiwi,61,1.1,15,0.5;Mandarine,53,0.8,13,0.3;Heidelbeeren,57,0.7,14,0.3;Avocado,160,2,9,15;Zwiebel,40,1.1,9,0.1;Kopfsalat,15,1.4,2.9,0.2;Zucchini,17,1.2,3.1,0.3;Champignons,22,3.1,3.3,0.3;Roggenbrot,220,6,45,1.2;Brezel,280,9,55,3;Croissant,406,8,46,21;Cornflakes,378,7,84,1;Knäckebrot,350,10,65,2;Spätzle gekocht,165,6,30,2.5;Bratkartoffeln,150,2.5,20,7;Putenbrust Aufschnitt,105,21,1,2;Kochschinken,115,19,1,4;Salami,380,20,1,33;Leberkäse,285,12,2,26;Bratwurst,300,13,1,27;Wiener Würstchen,280,12,1,25;Frischkäse,250,6,3,24;Emmentaler,380,29,0,29;Feta,264,14,4,21;Hüttenkäse,98,11,3,4.3;Sahne 30%,292,2.4,3.2,30;Fruchtjoghurt,95,3.3,14,2.7;Marmelade,250,0.4,60,0.1;Mayonnaise,680,1,2,75;Ketchup,100,1.2,23,0.1;Gummibärchen,343,6.9,77,0.5;Butterkekse,440,8,74,12;Orangensaft,45,0.7,10,0.2;Bier,43,0.5,3.6,0;Latte Macchiato,50,2.8,4,2.5;Kaffee schwarz,2,0.1,0.3,0;Tee ungesüßt,1,0,0.2,0;Cappuccino,40,2.2,3.5,1.9;Semmel,280,9,55,1.5;Topfen mager,67,12,4,0.2;Knödel,150,4.5,28,2;Apfelstrudel,230,3,33,10;Kaiserschmarrn,230,7,30,9;Lasagne,135,8,12,6;Hamburger,250,13,28,10;Rührei,155,11,1.5,12;Pfannkuchen,220,7,28,9;Müsli,370,10,62,8;Himbeeren,43,1.2,5,0.3;Mais,90,3.2,18,1.3;Erbsen,80,5.4,12,0.4`
+const BASE=`Apfel,52,0.3,14,0.2;Banane,89,1.1,23,0.3;Orange,47,0.9,12,0.1;Erdbeeren,32,0.7,8,0.3;Weintrauben,69,0.7,18,0.2;Tomate,18,0.9,3.9,0.2;Gurke,15,0.7,3.6,0.1;Karotte,41,0.9,10,0.2;Paprika,31,1,6,0.3;Brokkoli,34,2.8,7,0.4;Kartoffel gekocht,87,1.9,20,0.1;Pommes,312,3.4,41,15;Reis gekocht,130,2.7,28,0.3;Nudeln gekocht,158,5.8,31,0.9;Haferflocken,372,13.5,59,7;Vollkornbrot,230,8,41,2;Weißbrot,265,9,49,3.2;Brötchen,280,9,55,1.5;Hähnchenbrust gegart,165,31,0,3.6;Rinderhackfleisch gegart,250,26,0,16;Schweineschnitzel paniert,260,20,12,15;Lachs,208,20,0,13;Thunfisch in Wasser,116,26,0,1;Ei,143,13,0.7,9.5;Milch 3.5%,64,3.3,4.8,3.5;Milch 1.5%,47,3.4,4.9,1.5;Naturjoghurt,61,3.5,4.7,3.5;Magerquark,67,12,4,0.2;Skyr,63,11,4,0.2;Gouda,356,25,2,27;Mozzarella,280,18,3,22;Butter,717,0.9,0.1,81;Olivenöl,884,0,0,100;Nutella,539,6.3,57.5,31;Honig,304,0.3,82,0;Zucker,387,0,100,0;Mandeln,579,21,22,50;Erdnussbutter,588,25,20,50;Schokolade Vollmilch,535,7.6,59,30;Chips,536,7,53,34;Pizza Margherita,266,11,33,10;Döner,215,13,18,10;Cola,42,0,10.6,0;Apfelsaft,46,0.1,11,0.1;Linsen gekocht,116,9,20,0.4;Kichererbsen gekocht,164,9,27,2.6;Tofu,144,17,3,9;Wasser,0,0,0,0;Birne,57,0.4,15,0.1;Kiwi,61,1.1,15,0.5;Mandarine,53,0.8,13,0.3;Heidelbeeren,57,0.7,14,0.3;Avocado,160,2,9,15;Zwiebel,40,1.1,9,0.1;Kopfsalat,15,1.4,2.9,0.2;Zucchini,17,1.2,3.1,0.3;Champignons,22,3.1,3.3,0.3;Roggenbrot,220,6,45,1.2;Brezel,280,9,55,3;Croissant,406,8,46,21;Cornflakes,378,7,84,1;Knäckebrot,350,10,65,2;Spätzle gekocht,165,6,30,2.5;Bratkartoffeln,150,2.5,20,7;Putenbrust Aufschnitt,105,21,1,2;Kochschinken,115,19,1,4;Salami,380,20,1,33;Leberkäse,285,12,2,26;Bratwurst,300,13,1,27;Wiener Würstchen,280,12,1,25;Frischkäse,250,6,3,24;Emmentaler,380,29,0,29;Feta,264,14,4,21;Hüttenkäse,98,11,3,4.3;Sahne 30%,292,2.4,3.2,30;Fruchtjoghurt,95,3.3,14,2.7;Marmelade,250,0.4,60,0.1;Mayonnaise,680,1,2,75;Ketchup,100,1.2,23,0.1;Gummibärchen,343,6.9,77,0.5;Butterkekse,440,8,74,12;Orangensaft,45,0.7,10,0.2;Bier,43,0.5,3.6,0;Latte Macchiato,50,2.8,4,2.5;Kaffee schwarz,2,0.1,0.3,0;Tee ungesüßt,1,0,0.2,0;Cappuccino,40,2.2,3.5,1.9;Semmel,280,9,55,1.5;Topfen mager,67,12,4,0.2;Knödel,150,4.5,28,2;Apfelstrudel,230,3,33,10;Kaiserschmarrn,230,7,30,9;Lasagne,135,8,12,6;Hamburger,250,13,28,10;Rührei,155,11,1.5,12;Pfannkuchen,220,7,28,9;Müsli,370,10,62,8;Himbeeren,43,1.2,5,0.3;Mais,90,3.2,18,1.3;Erbsen,80,5.4,12,0.4;Weißwein trocken,64,0.2,1,0;Rotwein trocken,70,0.2,0.5,0;Kakao Trinkschokolade mit Milch,80,3.4,11,2.5;Gemüse gemischt gekocht,45,2.5,6,0.4;Hähnchencurry,140,10,7,8;Spareribs gegrillt,290,22,3,21;Sauerrahm,160,3,4,15;Butterbrot,300,7,37,14`
 .split(';').map(r=>{const [n,...v]=r.split(',');const [k,e,c,f]=v.map(Number);return{n,k,e,c,f}});
 
+/* Marken: ungefähre Werte pro 100 g/ml, zuletzt Portion und Einheit. Nicht gegen Packungen geprüft. */
+const BRANDS=`Twix;495;4.5;64.6;24;50
+Bounty;488;3.7;59;26;57
+Milky Way;449;3.8;71;16;21.5
+KitKat (Kit Kat);516;6.6;61;26.5;41.5
+Kinder Bueno;572;8.6;49.5;37.3;43
+Kinder Riegel;566;8.7;53.5;35;21
+Kinder Schokolade;566;8.7;53.5;35;12.5
+Kinder Country;561;8.6;53;34.8;23.5
+Kinder Pingui;450;7;38;30;30
+Kinder Maxi King;535;7;40;38;35
+Milchschnitte;421;7.9;34.4;27.9;28
+Überraschungsei (Kinder Überraschung);550;8.5;53;34;20
+Duplo;555;6;55;34;18.2
+Hanuta;543;8;54;32.5;22
+Knoppers;549;8.8;51.5;33.5;25
+Ferrero Rocher;603;8.2;44.4;42.7;12.5
+Raffaello;628;7.2;38;49;10
+Mon Chéri;456;3;55;20;10.5
+Milka Alpenmilch Schokolade;539;6.3;58.5;31;20
+Milka Oreo Schokolade;555;5.6;59;33;20
+Ritter Sport Vollmilch;550;7;55;33;16.7
+Toblerone;534;5.6;59;30;25
+Lindt Lindor Kugel;620;5;45;47;12.5
+Lion Riegel;488;5;66;22;42
+M&Ms Peanut;514;9.6;60;25;45
+Maltesers;503;8;61;25;37
+Smarties;470;4.6;72;18;38
+Balisto;500;7;60;25;37
+Corny Müsliriegel;440;6;68;15;25
+Oreo Kekse;476;5.3;68;20;11
+Prinzenrolle;480;6;70;20;25
+Leibniz Butterkeks;440;8;74;12;5
+Manner Schnitten (Neapolitaner);500;6;62;25;75
+Lotus Biscoff Keks (Karamellgebäck);484;4.9;72.6;19;8
+Lotus Biscoff Creme (Spekulatiuscreme);584;2.9;57;38;15
+Haribo Goldbären;343;6.9;77;0.5;30
+Pringles Original;534;5.8;53;33;30
+Kellys Chips;530;6;50;33;30
+Soletti Salzstangen;385;11;74;4.5;30
+Doritos Nacho Cheese;497;7;58;26;30
+Philadelphia Frischkäse;235;5.4;4.3;21.5;30
+Babybel;303;22;0;24;20
+Fruchtzwerge;105;5.5;12.5;3.3;50
+Monte Dessert (Zott);190;2.9;17;12.5;55
+Actimel;71;2.8;10.5;1.6;100;ml
+Müllermilch Schoko;77;3.3;11.5;1.9;400;ml
+Müller Milchreis;112;3.4;17.5;3;200
+High Protein Pudding (Ehrmann, Dr. Oetker);77;10;5.8;1.5;200
+Protein Joghurt;62;10;4.5;0.2;200
+YFood Trinkmahlzeit;100;6.7;8.5;4.1;500;ml
+ESN Designer Whey Protein Shake (Pulver);380;76;7;5.5;30
+ESN Isoclear Whey Protein Shake (Pulver);355;84;2;0.5;30
+More Nutrition Total Protein Shake (Pulver);372;76;7;4;30
+Foodspring Whey Protein Shake (Pulver);383;80;5;5;30
+MyProtein Impact Whey Protein Shake (Pulver);412;82;4;7.5;25
+Optimum Nutrition Gold Standard Whey Protein Shake (Pulver);380;79;5.5;4.5;30
+Whey Protein Shake Eiweißpulver (Durchschnitt);380;76;7;5.5;30
+ESN Designer Bar Proteinriegel;365;32;35;13;45
+Barebells Proteinriegel;362;36;32;14;55
+Proteinriegel (Durchschnitt);365;33;35;12;50
+Red Bull Energy Drink;46;0;11;0;250;ml
+Red Bull Sugarfree Energy Drink;3;0;0;0;250;ml
+Monster Energy Drink;48;0;12;0;500;ml
+Monster Energy Ultra Zero;2;0;0.5;0;500;ml
+Coca Cola;42;0;10.6;0;330;ml
+Coca Cola Zero (Cola Light);0.3;0;0;0;330;ml
+Pepsi Cola;43;0;11;0;330;ml
+Fanta Orange;39;0;9.5;0;330;ml
+Sprite;37;0;9;0;330;ml
+Almdudler;35;0;8.5;0;330;ml
+Eistee Pfirsich;28;0;6.8;0;330;ml
+Eistee Zitrone;28;0;6.8;0;330;ml
+Apfelschorle (Apfelsaft gespritzt);25;0;6;0;500;ml
+Mineralwasser;0;0;0;0;250;ml
+Leitungswasser;0;0;0;0;250;ml
+McDonalds Big Mac;230;12.3;19.2;11.4;219
+McDonalds Cheeseburger;255;13.5;26;11;118
+McDonalds Hamburger;245;12.5;29;8.5;104
+McDonalds McChicken;250;10;26;11.5;173
+McDonalds Chicken McNuggets;255;15.5;17;14;102
+McDonalds Pommes;296;3.3;37;14.5;114
+Burger King Whopper;235;10.4;18;13.5;270
+Leberkäsesemmel (Leberkässemmel, Leberkäse Semmel);290;12;24;16;180
+Schnitzelsemmel (Schnitzelbrötchen);260;14;30;9.5;220
+Käsekrainer;310;14;1.5;27.5;150
+Dr. Oetker Ristorante Pizza Salami;262;10;24;13.5;320
+Dr. Oetker Ristorante Pizza Mozzarella;250;9.5;24;12.5;335
+Wagner Steinofen Pizza Salami;245;10;28;10;320
+Tiefkühlpizza (Durchschnitt);250;10;28;10.5;330
+Fischstäbchen (Iglo);195;12.5;18;8;28
+Schwedenbomben (Schokokuss);380;3.5;68;11.5;20`
+.split('\n').map(r=>{const [n,k,e,c,f,por,u]=r.split(';');return{n,k:+k,e:+e,c:+c,f:+f,por:+por,u:u||'g',ca:1}});
+/* Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0), über 7000 Lebensmittel, liegt neben der Seite */
+let BLS=[];
+const blsReady=fetch('bls.csv').then(r=>r.ok?r.text():'').then(t=>{BLS=t.trim().split('\n').filter(Boolean).map(l=>{
+  const [n,k,e,c,f,z,b,q,m]=l.split(';'),o={n,k:+k,e:+e,c:+c,f:+f,q:+q,u:m?'ml':'g'};if(z!=='')o.z=+z;if(b!=='')o.b=+b;return o})}).catch(()=>{});
 /* Barcodes aus der Anleitung des Nutzers, Werte pro 100 g (nicht gegen die Packung geprüft) */
 const SEED={'5900951311321':{n:'Mars Riegel',k:443,e:4.51,c:70,f:16,z:62,por:51,u:'g'},'5900951311505':{n:'Snickers Riegel',k:489,e:8.6,c:60,f:23,z:51,por:50,u:'g'}};
 async function save(part,key){
@@ -545,7 +643,7 @@ const foods=()=>[...Object.values({...imported(),...S.products}).filter(p=>p&&[.
 function openRecipe(key){
   const v=key&&S.recipes[key];editing=key||null;draft=v?v.items.map(i=>({...i})):[];
   $('rName').value=v?.n||'';$('rPor').value=v?.portions||2;$('rFood').value=$('rG').value='';
-  $('foods').replaceChildren(...[...new Set(foods().map(p=>p.n))].sort().map(n=>{const o=el('option');o.value=n;return o}));
+  $('foods').replaceChildren();
   $('recipe').hidden=false;rShow();
 }
 function rShow(msg){
@@ -553,12 +651,13 @@ function rShow(msg){
   const por=num('rPor')||1,t=totals({items:draft});
   $('rInfo').textContent=msg||(draft.length?`Pro Portion: ${Math.round(t.k/por)} kcal · E ${Math.round(t.e/por)} · K ${Math.round(t.c/por)} · F ${Math.round(t.f/por)}`:'Noch keine Zutaten.');
 }
+$('rFood').oninput=()=>$('foods').replaceChildren(...matches($('rFood').value).map(f=>{const o=el('option');o.value=f.n;return o}));
 $('newRecipe').onclick=()=>openRecipe();
 $('rClose').onclick=()=>$('recipe').hidden=true;
 $('rPor').oninput=()=>rShow();
 $('rAdd').onclick=()=>{
   const q=$('rFood').value.trim().toLowerCase(),g=num('rG');
-  const hit=foods().find(p=>p.n.toLowerCase()===q)||(q&&foods().find(p=>p.n.toLowerCase().includes(q)));
+  const hit=q&&(all().find(p=>p.n.toLowerCase()===q)||matches(q)[0]);
   if(!hit)return rShow('Zutat nicht gefunden. Leg sie zuerst mit „Selbst eintragen“ als Produkt an.');
   if(!(g>0&&g<=10000))return rShow('Bitte die Menge eingeben.');
   draft.push({n:hit.n,g,k:hit.k,e:hit.e,c:hit.c,f:hit.f});$('rFood').value=$('rG').value='';rShow();
@@ -600,7 +699,7 @@ const unitOf=x=>x.u||(DRINK.test(x.n||'')&&!NODRINK.test(x.n||'')&&!(x.k/(x.a||1
 function pick(p,barcode=''){$('unit').value=unitOf(p);
   $('tabMsg').textContent='';$('tabText').value='';unitChosen=!!p.u;$('forCode').hidden=!barcode;$('forCode').textContent='Barcode '+barcode;$('meal_').value=mealNow();
   code=barcode;$('item').hidden=false;$('results').replaceChildren();
-  $('name').value=p.n||'';for(const x of 'kecf')$(x).value=p[x]??'';$('por').value=p.por||'';$('amt').value=p.por||100;preview();
+  $('name').value=p.n||'';for(const x of 'kecf')$(x).value=p[x]??'';$('por').value=p.por||'';$('amt').value=p.por||(p.k!=null&&p.n?pieceOf(p):100);preview();
   extra=p;if([...'ecf'].some(x=>p[x]==null)){$('item').querySelector('details').open=true}
   $('item').scrollIntoView({block:'nearest'});
 }
@@ -614,7 +713,7 @@ function results(list){
     b.append(el('span',p.n+(p.est?' (geschätzt)':'')),el('span',Math.round(p.k)+' kcal/100 g','mut'));b.onclick=()=>pick(p);return b}));
 }
 const imported=()=>Object.assign({},...Object.values(S.imp).filter(Boolean));
-const local=q=>[...Object.values({...imported(),...S.products}).filter(Boolean),...BASE].filter(p=>p.n.toLowerCase().includes(q.toLowerCase())).slice(0,8);
+const local=q=>[...new Set([...matches(q),...rank(q,25)])].slice(0,25);
 $('q').oninput=()=>{seq++;const q=$('q').value.trim();$('item').hidden=true;$('bcBtn').hidden=true;say('');results(q?local(q):[])};
 
 const clean=p=>{const v={n:String(p?.n||'').slice(0,80)};for(const x of 'kecf'){const y=Number(p?.[x]);if(!isFinite(y)||y<0||y>(x==='k'?950:100))return null;v[x]=y}if(p?.u==='ml'||p?.u==='g')v.u=p.u;const por=Number(p?.por);if(por>0&&por<=2000)v.por=por;return v.n?v:null};
@@ -684,7 +783,7 @@ $('imp').onchange=async ev=>{
   dbInfo();if(!n)$('impMsg').textContent='Keine Produkte gefunden. Ist es die gespeicherte Datei vom Link?';
 };
 $('pasteBtn').onclick=()=>{const t=$('paste').value.trim();if(!t)return;$('paste').value='';$('imp').onchange({target:{files:[new File([t],'liste.json')],value:''}})};
-function dbInfo(){$('impMsg').textContent=`${Object.keys(imported()).length} Produkte mit Barcode gespeichert, dazu ${Object.values(S.products).filter(Boolean).length} eigene und ${BASE.length} Grundnahrungsmittel.`}
+function dbInfo(){$('impMsg').textContent=`${Object.keys(imported()).length} Produkte mit Barcode gespeichert, dazu ${Object.values(S.products).filter(Boolean).length} eigene und ${BASE.length+BRANDS.length+BLS.length} weitere Lebensmittel.`}
 /* Live-Scan: Rückkamera, alle 220 ms ein Bild an ZBar */
 let stream=null,timer=0,starting=false;
 function validEan(c){
@@ -767,7 +866,13 @@ let dish='';
 function aiShow(){
   $('aiList').replaceChildren(...found.map((p,i)=>{
     const r=el('div',null,'airow'),d=el('div'),g=el('input'),x=el('button','✕');x.type='button';
-    d.append(el('div',p.n),el('div',Math.round(p.k*p.g/100)+' kcal','mut'));
+    if(p.alts?.length>1){
+      const sel=el('select',null,'swap');sel.setAttribute('aria-label','Anderes Lebensmittel wählen');
+      p.alts.forEach((f,j)=>{const o=el('option',`${f.n} (${Math.round(f.k)} kcal/100 g)`);o.value=j;o.selected=f.n===p.n;sel.append(o)});
+      sel.onchange=()=>{found[i]=entry(p.alts[+sel.value],p.num,p.unit,p.alts);aiShow()};
+      const w=el('div',null,'swapw');w.append(el('span',p.n+' ▾'),sel);d.append(w);
+    }else d.append(el('div',p.n));
+    d.append(el('div',Math.round(p.k*p.g/100)+' kcal','mut'));
     g.type='number';g.min=1;g.inputMode='decimal';g.value=p.g;g.setAttribute('aria-label','Gramm '+p.n);
     g.onchange=()=>{const v=parseFloat(g.value);if(v>0&&v<=5000)p.g=v;aiShow()};
     x.setAttribute('aria-label',p.n+' entfernen');x.onclick=()=>{found.splice(i,1);aiShow()};
@@ -783,28 +888,58 @@ function takeDishes(l){
 }
 /* Beschreibung ohne KI ausrechnen: Mengen und Namen gegen die eigene Lebensmittelliste */
 const WORDNUM={ein:1,eine:1,einen:1,einem:1,einer:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,halbe:.5,halber:.5,halbes:.5,halben:.5,'½':.5};
-const ALIAS={brot:'vollkornbrot',toast:'weißbrot','käse':'gouda',huhn:'hähnchenbrust','hähnchen':'hähnchenbrust','hühnchen':'hähnchenbrust',pasta:'nudeln',spaghetti:'nudeln',joghurt:'naturjoghurt',quark:'magerquark',topfen:'topfen mager',saft:'orangensaft','öl':'olivenöl',schnitzel:'schweineschnitzel',hackfleisch:'rinderhackfleisch',faschiertes:'rinderhackfleisch',schinken:'kochschinken',burger:'hamburger',palatschinken:'pfannkuchen','erdäpfel':'kartoffel',paradeiser:'tomate',schokolade:'schokolade vollmilch',milch:'milch 1.5%',pizza:'pizza margherita',kaffee:'kaffee schwarz',tee:'tee ungesüßt',salat:'kopfsalat'};
+/* Alltagswörter → Anfang des gemeinten Listennamens */
+const ALIAS={brot:'Vollkornbrot',schwarzbrot:'Roggenbrot',toast:'Weizentoastbrot','käse':'Gouda','käsescheibe':'Gouda',ei:'Ei',huhn:'Hähnchenbrust','hähnchen':'Hähnchenbrust','hühnchen':'Hähnchenbrust','hähnchenbrust':'Hähnchenbrust',hendl:'Brathähnchen',pute:'Putenschnitzel',nudeln:'Nudeln',pasta:'Nudeln',spaghetti:'Nudeln',penne:'Nudeln',joghurt:'Naturjoghurt',quark:'Magerquark',topfen:'Topfen',saft:'Orangensaft','öl':'Olivenöl',schnitzel:'Schweineschnitzel',hackfleisch:'Rinderhackfleisch',faschiertes:'Rinderhackfleisch','faschierte laibchen':'Frikadelle',schinken:'Kochschinken',burger:'Hamburger',palatschinken:'Pfannkuchen','erdäpfel':'Kartoffel gekocht',kartoffeln:'Kartoffel gekocht',paradeiser:'Tomate',schokolade:'Schokolade Vollmilch',schoki:'Schokolade Vollmilch',milch:'Milch 1.5%',pizza:'Pizza Margherita',salamipizza:'Dr. Oetker Ristorante Pizza Salami','pizza salami':'Dr. Oetker Ristorante Pizza Salami',kaffee:'Kaffee schwarz',tee:'Tee',salat:'Kopfsalat',kuchen:'Marmorkuchen (Rührmasse)','rührkuchen':'Marmorkuchen (Rührmasse)',schokokuchen:'Schokoladenkuchen',torte:'Schwarzwälder Kirsch',keks:'Leibniz',kekse:'Leibniz',eis:'Speiseeis Vanille',vanilleeis:'Speiseeis Vanille',schokoeis:'Speiseeis Schokolade',steak:'Rinderfiletsteak gebraten',rindersteak:'Rinderfiletsteak gebraten',rinderfilet:'Rinderfiletsteak gebraten',wurst:'Salami',lachsfilet:'Lachs',laugenbrezel:'Brezel',pommes:'Pommes',cola:'Cola',krapfen:'Berliner/Pfannkuchen/Krapfen',reis:'Reis gekocht',butterbrot:'Butterbrot',shake:'Whey Protein',proteinshake:'Whey Protein','eiweißshake':'Whey Protein','protein shake':'Whey Protein',whey:'Whey Protein',proteinpulver:'Whey Protein','eiweißpulver':'Whey Protein','esn shake':'ESN Designer Whey','esn whey':'ESN Designer Whey','esn':'ESN Designer Whey','esn protein':'ESN Designer Whey','esn riegel':'ESN Designer Bar',isoclear:'ESN Isoclear',proteinriegel:'Proteinriegel','eiweißriegel':'Proteinriegel',proteinpudding:'High Protein Pudding','protein pudding':'High Protein Pudding',mars:'Mars Riegel',snickers:'Snickers Riegel','energy drink':'Red Bull Energy',energydrink:'Red Bull Energy','big mac':'McDonalds Big Mac',whopper:'Burger King Whopper',eistee:'Eistee Pfirsich','müsliriegel':'Corny','spezi':'Fanta','döner':'Döner',kebab:'Döner','kebap':'Döner','tk pizza':'Tiefkühlpizza','käsekuchen':'Käsekuchen/Quarkkuchen (Mürbeteig)','topfenkuchen':'Käsekuchen/Quarkkuchen (Mürbeteig)','cheesecake':'Käsekuchen/Quarkkuchen (Mürbeteig)','schweinefilet':'Schwein Filet/Lende, gebraten','schweinslungenbraten':'Schwein Filet/Lende, gebraten','forelle':'Forelle gegrillt','frankfurter':'Wiener Würstchen','würstchen':'Wiener Würstchen','würstel':'Wiener Würstchen','spaghetti bolognese':'Eierteigwaren mit Bologneser Sauce','nudeln bolognese':'Eierteigwaren mit Bologneser Sauce','pasta bolognese':'Eierteigwaren mit Bologneser Sauce','bolognese':'Eierteigwaren mit Bologneser Sauce','spaghetti carbonara':'Eierteigwaren mit Carbonara Sauce','carbonara':'Eierteigwaren mit Carbonara Sauce','suppe':'Gemüsesuppe','minestrone':'Gemüsesuppe italienisch','hühnersuppe':'Hühnersuppe','porridge':'Porridge ungesüßt, mit Milch','haferbrei':'Porridge ungesüßt, mit Milch','nüsse':'Studentenfutter','erdnüsse':'Erdnuss geröstet','erdnuss':'Erdnuss geröstet','kirschen':'Süßkirsche roh','kidneybohnen':'Kidneybohnen gedünstet','kichererbsen':'Kichererbsen gekocht','melone':'Honigmelone roh','honigmelone':'Honigmelone roh','kakao':'Kakao Trink','wein':'Weißwein trocken','weißwein':'Weißwein trocken','rotwein':'Rotwein trocken','eierspeise':'Rührei','eierspeis':'Rührei','bacon':'Schwein Frühstücksspeck, Rohpökelware, geräuchert, gebraten','speck':'Schwein Frühstücksspeck','pudding':'Vanillepudding, Flammeri','schokopudding':'Schokoladenpudding, Flammeri','vanillepudding':'Vanillepudding, Flammeri','sandwich':'Clubsandwich mit Hähnchenbrustfilet','obst':'Fruchtsalat ungesüßt','obstsalat':'Fruchtsalat ungesüßt','gemüse':'Gemüse gemischt','curry':'Hähnchencurry','gulasch':'Gulasch (mit Rindfleisch)','rindersteak':'Rindersteak gegrillt','schweinsbraten':'Schweinebraten ohne Sauce','schweinebraten':'Schweinebraten ohne Sauce','weiße schokolade':'Schokolade weiß','schokoeis':'Schokoladeneis','vanilleeis':'Vanilleeis','eiscreme':'Vanilleeis','eis':'Vanilleeis','frittatensuppe':'Rinderkraftbrühe mit Flädle','cordon bleu':'Cordon bleu vom Schwein','thunfisch':'Thunfisch in Wasser','muffin':'Schokoladen-Muffins','spareribs':'Spareribs','eierschwammerl':'Pfifferling','schwammerl':'Champignons','fisolen':'Bohne grün, gekocht','bohnen':'Bohne grün, gekocht','karfiol':'Blumenkohl gekocht','kukuruz':'Mais','ribisel':'Johannisbeere','marille':'Aprikose roh','powidl':'Pflaumenmus','germknödel':'Dampfnudel','schlagobers':'Sahne 30%','schlagsahne':'Sahne 30%','sauerrahm':'Sauerrahm','rucola':'Rucola','kren':'Meerrettich','extrawurst':'Fleischwurst','griechischer salat':'Griechischer Salat'};
 /* Gewicht von 1 Stück oder einer üblichen Portion, erste passende Zeile zählt */
-const PIECE=[[/^ei$/,55],[/rührei/,120],[/^apfel$|birne|orange$/,170],[/banane/,120],[/mandarine|kiwi/,75],[/tomate/,90],[/gurke/,100],[/karotte|zwiebel/,80],[/paprika/,150],[/avocado/,140],[/knäcke/,12],[/croissant/,60],[/brötchen|semmel/,60],[/brezel/,85],[/brot/,50],[/butterkeks/,5],[/butter$|mayonnaise|ketchup|nutella|honig|marmelade|erdnussbutter/,15],[/olivenöl/,10],[/zucker/,5],[/gouda|emmentaler|käse|schinken|salami|aufschnitt/,25],[/mozzarella/,125],[/feta/,50],[/joghurt|quark|skyr|topfen|hüttenkäse/,200],[/kartoffel|knödel/,100],[/reis|nudel|spätzle/,200],[/pommes/,150],[/hafer|müsli|cornflakes/,50],[/hähnchen|lachs|hackfleisch|tofu/,150],[/schnitzel/,180],[/bratwurst|leberkäse/,120],[/würstchen/,50],[/döner/,350],[/pizza/,350],[/hamburger/,200],[/lasagne/,350],[/kaiserschmarrn/,300],[/strudel/,150],[/pfannkuchen/,80],[/schokolade/,20],[/mandeln/,25],[/chips|gummib/,30],[/beeren|trauben/,125],[/bier/,500],[/cola|saft|milch|wasser|kaffee|tee|cappuccino|latte/,250]];
+const PIECE=[[/trinkschokolade/,250],[/krapfen|berliner/,70],[/frühstücksspeck/,20],[/melone/,200],[/curry(?!sauce|ketch)/,350],[/spareribs/,400],[/bolognes|carbonara|cannelloni|teigwaren.* mit /,350],[/leberkäse|bratwurst|käsekrainer|weißwurst/,120],[/donut|muffin|cupcake/,75],[/lebkuchen/,30],[/tiramisu|pudding|dessert|mousse/,150],[/sandwich|hot dog|cordon/,200],[/cashew|studentenfutter|erdnuss geröstet/,25],[/pfannkuchen|palatschinke/,80],[/krapfen|berliner/,70],[/kuchen|torte|strudel|stollen|biskuit|schnitte/,120],[/plätzchen|keks|makrone|taler/,8],[/suppe|eintopf|brühe/,300],[/gulasch|ragout|curry|chili|geschnetzelt|auflauf|gratin|risotto|paella|moussaka|pfanne/,300],[/sushi/,200],[/speiseeis|eiscreme/,100],[/sauce|soße|dressing|pesto/,40],[/riegel/,45],[/salat/,150],[/hühnerei (?!eigelb|eiklar)|^ei$/,55],[/rührei|spiegelei|omelett/,120],[/apfelsaft|traubensaft/,250],[/^apfel(?!mus|ess)|^birne|^orange(?!ns)|^nektarine|^pfirsich/,170],[/banane/,120],[/mandarine|kiwi|pflaume|zwetsch|marille|aprikose/,60],[/mango|grapefruit/,200],[/^tomate/,90],[/^gurke/,100],[/karotte|möhre|zwiebel/,80],[/paprika/,150],[/avocado/,140],[/knäcke|reiswaffel|zwieback/,10],[/croissant/,60],[/brötchen|semmel|weckerl/,60],[/brezel|laugen/,85],[/toast/,25],[/brot/,50],[/butterkeks/,5],[/butter$|mayonnaise|ketchup|nutella|nougat-creme|honig|marmelade|konfitüre|senf|erdnussbutter|erdnusscreme/,15],[/öl$/,10],[/zucker$/,5],[/joghurt|quark|skyr|topfen|hüttenkäse/,200],[/mozzarella/,125],[/feta|schafskäse/,50],[/gouda|emmentaler|käse|schinken|salami|aufschnitt|wurst(?!el)/,25],[/kartoffelpüree|sauerkraut|rotkohl|spinat|brokkoli|blumenkohl/,200],[/kartoffel(?!chip)|knödel|kloß/,100],[/pommes/,150],[/preiselbeere/,30],[/reis|nudel|spätzle|teigwaren|couscous|quinoa|bulgur/,200],[/hafer|müsli|cornflakes/,50],[/steak|filet|medaillon|braten|schnitzel|hähnchen|pute|rind|schwein|kalb|lamm|lachs|forelle|fisch|hackfleisch|tofu|ente|garnele/,170],[/leberkäse/,120],[/würstchen|frankfurter/,50],[/döner/,350],[/lahmacun|türkische pizza/,250],[/pizza/,350],[/burger/,200],[/lasagne/,350],[/kaiserschmarrn|milchreis/,300],[/schokolade|praline/,20],[/mandel|nuss|nüsse|kerne|samen/,25],[/linse|bohne|kichererb|erbse/,150],[/frühstücksspeck/,20],[/chips|gummib/,30],[/beere|traube|kirsche/,125],[/bier/,500],[/wein|sekt/,150],[/cola|saft|milch|wasser|kaffee|tee|cappuccino|latte|kakao|limonade/,250]];
 const UNITS={g:1,gramm:1,kg:1000,ml:1,cl:10,l:1000,liter:1000,el:12,'esslöffel':12,tl:5,'teelöffel':5,glas:250,'gläser':250,tasse:200,tassen:200,dose:330,dosen:330,flasche:500,flaschen:500,becher:200,handvoll:30};
-const stem=w=>w.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/^eier$/,'ei').replace(/^(.{3,}?)(en|n|e|s)$/,'$1');
+const stem=w=>w.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/^eier$/,'ei').replace(/^(.{3,}?)(en|n|e|s)$/,'$1').replace(/ss$/,'s');
 const FILLER=/^(gekocht\w*|gegart\w*|gebraten\w*|scheiben?|stück\w*|portion\w*|teller|schüssel|der|die|das|etwas|bisschen|frisch\w*|groß\w*|klein\w*|von|in|aus|auf|zum|dazu|noch|ich|habe|hab|gegessen|getrunken|heute|mittags|abends|morgens|paar|mager|ungesüßt|schwarz)$/i;
-const toks=t=>t.replace(/[^a-zäöüß0-9.%\s-]/gi,' ').split(/[\s-]+/).filter(w=>w&&!FILLER.test(w)).map(stem);
-function findFood(name){
-  const find=q=>{
-    const a=toks(q);if(!a.length)return null;let best=null,top=0;
-    for(const f of foods()){
-      const b=toks(f.n);let sc=0;
-      for(const x of a)sc+=Math.max(0,...b.map(y=>x===y?1:x.length>3&&y.length>3&&(y.startsWith(x)||y.endsWith(x))?.6:0));
-      sc=sc/a.length-Math.max(0,b.length-a.length)*.05;
-      if(sc>top+1e-9){top=sc;best=f}
-    }
-    return top>=.5?best:null;
-  };
-  const w=name.toLowerCase().trim(),key=Object.keys(ALIAS).find(k=>stem(k)===stem(w));
-  const own=Object.values(S.products).find(p=>p&&p.n.toLowerCase()===w);
-  return own||(key&&find(ALIAS[key]))||find(name);
+const toks=t=>t.replace(/&/g,'').replace(/[^a-zäöüß0-9.%\s-]/gi,' ').split(/[\s-]+/).filter(w=>w&&!FILLER.test(w)).map(stem);
+const all=()=>[...foods(),...BRANDS,...Object.values(SEED),...BLS];
+const cache=new WeakMap();
+/* Wörter eines Listennamens; was in Klammern oder nach dem Komma steht, zählt etwas weniger */
+function words(f){
+  let w=cache.get(f);if(w)return w;w=[];
+  const cut=f.n.search(/[,(]/);
+  f.n.split(/([\s\/(),-]+)/).reduce((pos,part)=>{for(const t of toks(part))w.push({t,w:cut>=0&&pos>cut?.85:1});return pos+part.length},0);
+  cache.set(f,w);return w;
 }
+function rank(q,limit=8){
+  const a=toks(q.replace(/&/g,''));if(!a.length)return[];
+  const lq=q.toLowerCase(),joined=a.join(''),mine=new Set(Object.values(S.products)),base=new Set(BASE),hits=[];
+  for(const f of all()){
+    const b=words(f);if(!b.length)continue;
+    let sum=0;const used=new Set();
+    for(const x of a){
+      let best=0,at=-1;
+      b.forEach((y,j)=>{const v=y.t===x?y.w:x.length>3&&y.t.startsWith(x)?.6*y.w:x.length>4&&y.t.endsWith(x)?.5*y.w:0;if(v>best){best=v;at=j}});
+      if(best<.9&&x.length>6)for(let i=0;i<b.length;i++)if(b[i].t.length>2&&x.startsWith(b[i].t))for(let j=0;j<b.length;j++)if(i!==j&&b[j].t.length>2&&x.endsWith(b[j].t)&&Math.abs(x.length-b[i].t.length-b[j].t.length)<3&&best<.88){best=.88;at=j;used.add(i)}
+      sum+=best;if(at>=0)used.add(at);
+    }
+    let m=sum/a.length;if(a.length>1&&b.some(y=>y.t===joined))m=1;
+    if(m<.5)continue;
+    let sc=m-Math.min(.3,(b.length-used.size)*.035)+(b[0].t===a[0]?.1:0);
+    if(mine.has(f))sc+=.35;else if(base.has(f))sc+=.18;else if(f.ca)sc+=.05;
+    if(f.q&&!/roh|vegan|vollkorn|getrocknet|pulver|gluten|laktose/.test(lq))sc-=f.q;
+    hits.push([sc,f]);
+  }
+  hits.sort((x,y)=>y[0]-x[0]);
+  const seen=new Set();return hits.map(h=>h[1]).filter(f=>!seen.has(f.n)&&seen.add(f.n)).slice(0,limit);
+}
+function matches(name){
+  const w=name.toLowerCase().replace(/&/g,'').trim(),list=rank(name),own=Object.values(S.products).find(p=>p&&p.n.toLowerCase()===w);
+  const key=Object.keys(ALIAS).find(k=>k===w)||Object.keys(ALIAS).find(k=>toks(k).join(' ')===toks(w).join(' '));
+  const t=key&&ALIAS[key].toLowerCase(),std=t&&(all().find(f=>f.n.toLowerCase()===t)||all().find(f=>f.n.toLowerCase().startsWith(t)));
+  const first=own||(list[0]&&Object.values(S.products).includes(list[0])&&list[0])||std;
+  return first?[first,...list.filter(f=>f!==first)].slice(0,8):list;
+}
+const pieceOf=f=>{
+  if(f.por)return f.por;
+  const full=f.n.toLowerCase(),head=full.split(/ (?:mit|ohne|in|aus|vom|von|gekocht|gegart|gebraten|roh)\b|[,(]/)[0].trim(),by=t=>PIECE.find(([r])=>r.test(t))?.[1];
+  return(/teigwaren/.test(head)&&by(full))||by(head)||by(full)||100;
+};
+const entry=(f,n,unit,alts)=>({n:f.n,g:Math.max(1,Math.min(5000,Math.round(n*(unit||pieceOf(f))))),k:f.k,e:f.e,c:f.c,f:f.f,u:unitOf(f),ca:f.ca,alts,num:n,unit});
 function describe(text){
   const hits=[],miss=[];
   const parts=text.replace(/(\d),(\d)/g,'$1.$2').split(/[,;+\n]|\s(?:und|mit|sowie|plus)\s|\.(?!\d)/i).map(x=>x.trim()).filter(Boolean);
@@ -818,16 +953,31 @@ function describe(text){
       else rest.push(w);
     }
     const name=rest.filter(w=>!FILLER.test(w)).join(' ');if(!name)continue;
-    const f=findFood(name);if(!f){miss.push(name);continue}
-    const g=Math.round(n*(unit||f.por||PIECE.find(([r])=>r.test(f.n.toLowerCase().replace(/ (gekocht|gegart)$/,'')))?.[1]||100));
-    if(g>0&&g<=5000)hits.push({n:f.n,g,k:f.k,e:f.e,c:f.c,f:f.f,u:unitOf(f)});
+    const alts=matches(name);if(!alts.length){miss.push({name,n,unit});continue}
+    if(!unit&&/pizza/i.test(alts[0].n)&&/\b(scheiben?|stücke?|slices?)(\s|$)/i.test(part))unit=45;
+    hits.push(entry(alts[0],n,unit,alts));
   }
   return{hits,miss};
 }
-$('locGo').onclick=()=>{
+/* Unbekanntes bei Open Food Facts nachschlagen (geht nur außerhalb von Claude, kostenlos) */
+async function offSearch(q){
+  const F='product_name,product_name_de,brands,quantity,serving_quantity,nutriments',e=encodeURIComponent(q);
+  for(const [url,key] of [['https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=12&fields='+F+'&search_terms='+e,'products'],['https://search.openfoodfacts.org/search?page_size=12&fields='+F+'&q='+e,'hits']])try{
+    const l=((await off(url))[key]||[]).map(fromOFF).filter(p=>p&&[...'ecf'].every(x=>p[x]!=null)&&toks(q).every(x=>toks(p.n).some(y=>y.startsWith(x)||x.startsWith(y)&&y.length>3)));
+    if(l.length)return l.slice(0,8);
+  }catch(_){}
+  return[];
+}
+$('locGo').onclick=async()=>{
   const t=$('desc').value.trim();if(!t)return aiSay('Beschreib zuerst dein Essen, z. B. „2 Eier, Brot mit Butter“.');
-  const {hits,miss}=describe(t);found=hits;dish='';aiShow();
-  aiSay((hits.length?'Übliche Mengen angenommen. Prüf bitte die Gramm.':'Nichts davon erkannt.')+(miss.length?` Nicht in deiner Liste: ${miss.join(', ')}. Leg es mit „Selbst eintragen“ an.`:''));
+  if(busy)return;busy=true;aiSay('Einen Moment …');
+  try{
+    await blsReady;
+    const {hits,miss}=describe(t),lost=[];
+    if(miss.length){aiSay('Suche den Rest bei Open Food Facts …');for(const m of miss.slice(0,3)){const l=await offSearch(m.name);l.length?hits.push(entry(l[0],m.n,m.unit,l)):lost.push(m.name)}lost.push(...miss.slice(3).map(m=>m.name))}
+    found=hits;dish='';aiShow();
+    aiSay((hits.length?'Übliche Mengen angenommen. Falsches Lebensmittel? Tipp auf den Namen.':'Nichts davon erkannt.')+(hits.some(h=>h.ca)?' Markenwerte sind ungefähr, genauer ist der Barcode.':'')+(lost.length?` Nicht gefunden: ${lost.join(', ')}. Leg es mit „Selbst eintragen“ an.`:''));
+  }finally{busy=false}
 };
 /* Kostenloser Weg: Text für die Claude-App kopieren, Antwort zurück einfügen */
 $('brCopy').onclick=async()=>{
@@ -944,7 +1094,7 @@ $('add').onclick=()=>{
   for(const x of 'zb')if(extra[x]!=null)v[x]=extra[x];
   if(Object.values(v).some(x=>x<0))return say('Negative Werte gehen nicht.');
   const day=$('date').value,key=code||'n_'+n.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'_').slice(0,60);
-  if(!extra.recipe&&(code||!BASE.some(p=>p.n===n))){S.products[key]={n,...v,u:$('unit').value,...(num('por')>0&&{por:num('por')})};save('products',key)}
+  if(!extra.recipe&&(code||extra.n!==n||[...'kecf'].some(x=>extra[x]!==v[x])||num('por')>0&&num('por')!==extra.por)){S.products[key]={n,...v,u:$('unit').value,...(num('por')>0&&{por:num('por')})};save('products',key)}
   (S.days[day]=S.days[day]||[]).push({n,a,u:$('unit').value,m:$('meal_').value,z:v.z==null?undefined:v.z*a/100,b:v.b==null?undefined:v.b*a/100,k:v.k*a/100,e:v.e*a/100,c:v.c*a/100,f:v.f*a/100});save('days',day);
   $('item').hidden=true;$('q').value='';say('');show('today');
 };
