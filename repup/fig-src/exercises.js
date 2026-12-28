@@ -2,7 +2,7 @@
 export const MUSCLES=['none','upperchest','chest','frontdelt','sidedelt','reardelt','biceps','triceps','forearm','abs','obliques','traps','lats','midback','lowerback','glutes','quads','hams','adductors','calves','abductors'];
 export const NAMES={upperchest:'Obere Brust',chest:'Brust',frontdelt:'Vordere Schulter',sidedelt:'Seitliche Schulter',reardelt:'Hintere Schulter',biceps:'Bizeps',triceps:'Trizeps',forearm:'Unterarme',abs:'Bauch',obliques:'Seitlicher Bauch',traps:'Trapez',lats:'Latissimus',midback:'Mittlerer Rücken',lowerback:'Unterer Rücken',glutes:'Po',quads:'Beinstrecker',hams:'Beinbeuger',adductors:'Adduktoren',calves:'Waden',abductors:'Abduktoren'};
 const PI=Math.PI,L=(a,b,t)=>a+(b-a)*t,IN=[-1,0,0];
-const stand={foot:[.15,.085,-.01],pole:[.15,0,1],toe:[.18,0,1]},sitLeg=(z=.42,x=.17)=>({foot:[x,.085,z],pole:[.25,1,.6],toe:[.2,0,1]});
+export const stand={foot:[.15,.085,-.01],pole:[.15,0,1],toe:[.18,0,1]},sitLeg=(z=.42,x=.17)=>({foot:[x,.085,z],pole:[.25,1,.6],toe:[.2,0,1]});
 const seat=(K,y,z=0,back)=>{K.pad(.36,.07,.4,[0,y-.035,z+.04]);K.fix([0,0,z],[0,y-.07,z],.035);K.fix([-.24,.02,z],[.24,.02,z]);if(back!=null){const l=.7,a=back,c=l/2+.06;K.pad(.32,.07,l,[0,y+.06+Math.cos(a)*c+Math.sin(-a)*-.115,z+Math.sin(a)*c-Math.cos(a)*.145],a-PI/2)}};
 const cable=(K,p,get)=>{const P=K.pulley(p),r=K.rod(.005,'#4b5563');return J=>r.span(P,get(J))};
 const m2=(a,b)=>a.clone().add(b).multiplyScalar(.5);

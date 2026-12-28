@@ -814,24 +814,136 @@ ${p.length?lineChart(p):sessions(id).length?'':'<p class="mut">Das Diagramm ersc
 function histBody(id){return sessions(id).reverse().map(({w,sets})=>{let n=0;return`<div class="card"><b>${esc(w.name)}</b><div class="mut">${new Date(w.date).toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div class="hs head"><span>Satz</span><span>${timed(id)?'Zeit':'Gewicht × Wdh'}</span></div>${sets.map(s=>`<div class="hs"><span class="${s.w?'warm':''}">${s.w?'W':s.t||++n}</span><span>${timed(id)?s.r+' s':fmt(s.kg)+' kg × '+s.r}</span></div>`).join('')}</div>`}).join('')||'<p class="mut">Noch nicht trainiert.</p>'}
 function info(id){ix={tab:'sum',met:0,range:'year',sel:null};infoDraw(id);dlg.scrollTop=0}
 /* 3D-Figur: Hauptmuskeln, Hilfsmuskeln */
-const FIG3={latpull:['Latissimus','Mittlerer Rücken, Bizeps, Hintere Schulter'],
- h_tbar:['Mittlerer Rücken, Latissimus','Hintere Schulter, Trapez, Bizeps'],
- h_highrow:['Latissimus, Mittlerer Rücken','Hintere Schulter, Bizeps, Trapez'],
- h_recline:['Bizeps','Unterarme, Vordere Schulter'],
- hammer:['Bizeps, Unterarme','Vordere Schulter'],
- bench:['Brust, Obere Brust','Trizeps, Vordere Schulter'],
- h_latone:['Seitliche Schulter','Vordere Schulter, Trapez'],
- v_einarmiges_trizepsdruecken_kabel_:['Trizeps','Unterarme'],
- ohext:['Trizeps','Unterarme, Bauch'],
- incline:['Obere Brust, Brust','Vordere Schulter, Trizeps'],
- v_schulterdruecken_sitzend_kurzhantel_:['Vordere Schulter, Seitliche Schulter','Trizeps, Obere Brust, Trapez'],
- legpress:['Beinstrecker, Po','Beinbeuger, Adduktoren, Waden'],
- legext:['Beinstrecker',''],
- v_beinbeuger_liegend:['Beinbeuger','Waden, Po'],
- v_adduktorenmaschine:['Adduktoren',''],
- ccrunch:['Bauch','Seitlicher Bauch'],
- v_hyperextensions:['Unterer Rücken, Po','Beinbeuger']};
-function fig3d(id){const s=dlg.querySelector('.fig3');if(!s)return;const flat=s.innerHTML;s.innerHTML='';import('./fig3d.js?v=1').then(m=>m.show(s,id,still)).catch(e=>{console.warn('3D geht nicht',e);s.classList.remove('fig3');s.innerHTML=flat;dlg.querySelector('.turn')?.remove()})}
+const M3={"upperchest":"Obere Brust","chest":"Brust","frontdelt":"Vordere Schulter","sidedelt":"Seitliche Schulter","reardelt":"Hintere Schulter","biceps":"Bizeps","triceps":"Trizeps","forearm":"Unterarme","abs":"Bauch","obliques":"Seitlicher Bauch","traps":"Trapez","lats":"Latissimus","midback":"Mittlerer Rücken","lowerback":"Unterer Rücken","glutes":"Po","quads":"Beinstrecker","hams":"Beinbeuger","adductors":"Adduktoren","calves":"Waden","abductors":"Abduktoren"},FIG3={};
+/* Hauptmuskeln|Hilfsmuskeln: Übungen */
+(`lats|midback biceps reardelt:latpull pullup v_negativ_klimmzuege v_klimmzuege_mit_zusatzgewicht v_klimmzuege_maschine_unterstuetzt_ v_latzug_eng v_latzug_maschine_ v_einarmiger_latzug_kabel_
+midback lats|reardelt traps biceps:h_tbar
+lats midback|reardelt biceps traps:h_highrow
+biceps|forearm frontdelt:h_recline curl v_sz_curls v_drag_curls v_bizepscurls_kurzhantel_ v_schraegbankcurls_kurzhantel_ v_scottcurls_sz_stange_ v_scottcurls_kurzhantel_ v_scottcurls_maschine_ v_spider_curls v_konzentrationscurls ccurl v_einarmige_curls_kabel_ v_bayesian_curls_kabel_
+biceps forearm|frontdelt:hammer v_zottman_curls v_hammercurls_seil_am_kabel_
+chest upperchest|triceps frontdelt:bench v_bankdruecken_multipresse_ dbbench v_bankdruecken_maschine_ v_brustpresse_maschine_ v_liegestuetze_auf_knien v_brustpresse_kabel_
+sidedelt|frontdelt traps:h_latone lateral v_seitheben_sitzend_kurzhantel_ clat
+triceps|forearm:v_einarmiges_trizepsdruecken_kabel_ pushdown v_trizepsdruecken_seil_am_kabel_ v_trizepsdruecken_im_untergriff_kabel_ v_trizepsmaschine v_trizeps_ueber_kopf_kurzhantel_ v_trizeps_ueber_kopf_sz_stange_ skull
+triceps|forearm abs:ohext
+upperchest chest|frontdelt triceps:incline v_schraegbankdruecken_langhantel_ v_schraegbankdruecken_multipresse_ v_schraegbankdruecken_maschine_
+frontdelt sidedelt|triceps upperchest traps:v_schulterdruecken_sitzend_kurzhantel_ ohp v_military_press_langhantel_ v_schulterdruecken_multipresse_ v_schulterdruecken_sitzend_langhantel_ v_schulterdruecken_maschine_ dbohp v_arnold_press
+quads glutes|hams adductors calves:legpress
+quads|:legext v_einbeiniger_beinstrecker
+hams|calves glutes:v_beinbeuger_liegend
+adductors|:v_adduktorenmaschine v_adduktion_kabel_
+abs|obliques:ccrunch crunch v_decline_crunches v_crunches_maschine_ v_reverse_crunches
+lowerback glutes|hams:v_hyperextensions
+triceps|chest frontdelt:v_bankdruecken_eng dips v_bankdips v_jm_press
+chest triceps|frontdelt:v_floor_press_langhantel_ v_floor_press_kurzhantel_
+chest|triceps frontdelt:v_negativ_bankdruecken_langhantel_ v_negativ_bankdruecken_kurzhantel_ v_brust_dips
+chest|frontdelt:v_fliegende_kurzhantel_ fly v_pec_deck v_cable_fly_auf_schulterhoehe cfly
+upperchest chest|frontdelt:v_schraegbank_fliegende_kurzhantel_
+upperchest chest|frontdelt biceps:clow
+chest upperchest|triceps frontdelt abs:pushup
+chest|frontdelt triceps abs:v_breite_liegestuetze v_liegestuetze_erhoeht
+triceps chest|frontdelt abs:v_diamant_liegestuetze
+upperchest|chest frontdelt triceps abs:v_liegestuetze_mit_fuessen_erhoeht
+triceps chest|frontdelt:v_dips_maschine_
+upperchest frontdelt|triceps chest:v_landmine_press
+chest|frontdelt triceps:v_svend_press
+lats chest|triceps:v_pullover_kurzhantel_
+lats biceps|midback reardelt:v_klimmzuege_im_untergriff v_latzug_im_untergriff
+lats|biceps midback reardelt forearm:v_klimmzuege_im_neutralen_griff
+lats|triceps reardelt abs:sapull
+midback lats|reardelt biceps traps lowerback:row v_pendlay_row v_rudern_kurzhantel_ v_rudern_multipresse_ v_t_bar_rudern
+lats midback|biceps reardelt lowerback:v_rudern_im_untergriff_langhantel_
+midback lats|reardelt biceps traps:v_seal_row v_brustgestuetztes_rudern_kurzhantel_ cablerow v_rudern_sitzend_eng_kabel_ v_rudern_maschine_
+lats midback|reardelt biceps:v_einarmiges_rudern_kabel_ dbrow v_meadows_row
+midback lats|reardelt biceps abs:v_inverted_row
+lowerback glutes hams|quads traps lats forearm:deadlift v_kreuzheben_kurzhantel_
+glutes adductors hams|quads lowerback traps:v_sumo_kreuzheben
+lowerback traps glutes|hams lats forearm:v_rack_pull
+glutes quads hams|lowerback traps forearm:v_trap_bar_kreuzheben
+lowerback hams|glutes:v_good_morning
+hams glutes|lowerback forearm:rdl v_rumaenisches_kreuzheben_kurzhantel_
+hams|glutes lowerback:v_gestrecktes_kreuzheben
+hams glutes|lowerback abductors:v_einbeiniges_rumaenisches_kreuzheben
+traps|forearm:v_shrugs_langhantel_ shrug v_shrugs_kabel_
+glutes lowerback|hams:v_reverse_hyperextensions
+lowerback glutes|reardelt traps hams:v_superman
+frontdelt sidedelt|triceps upperchest traps quads glutes:v_push_press
+frontdelt sidedelt|triceps upperchest traps abs:v_z_press
+sidedelt|traps:v_seitheben_maschine_
+frontdelt|sidedelt upperchest:front v_frontheben_langhantel_ v_frontheben_scheibe_ v_frontheben_kabel_
+traps sidedelt|frontdelt reardelt:v_y_raise
+reardelt|midback traps:rfly v_reverse_fly_maschine_ v_reverse_fly_kabel_
+reardelt midback|traps biceps sidedelt:facepull
+reardelt|sidedelt:v_aussenrotation_kabel_
+frontdelt|chest:v_innenrotation_kabel_
+sidedelt traps|biceps frontdelt:v_aufrechtes_rudern_langhantel_ v_aufrechtes_rudern_kabel_
+frontdelt|sidedelt triceps upperchest:v_pike_liegestuetze
+frontdelt sidedelt|triceps traps:v_handstand_liegestuetze
+forearm|biceps:v_reverse_curls_langhantel_
+triceps|forearm reardelt:v_trizeps_kickbacks_kurzhantel_ v_trizeps_kickbacks_kabel_
+forearm|:v_handgelenkcurls v_reverse_handgelenkcurls
+forearm|frontdelt:v_unterarmroller
+forearm traps|abs quads calves:v_farmer_s_walk
+forearm lats|abs:v_dead_hang
+quads glutes|hams adductors lowerback:squat v_pause_squat v_kniebeugen_multipresse_
+glutes quads|hams adductors lowerback:v_box_squat
+quads|glutes abs upperchest:v_frontkniebeugen
+quads glutes|abs adductors:goblet
+adductors glutes quads|hams:v_sumo_squat_kurzhantel_
+quads glutes|abs biceps traps:v_zercher_squat
+quads glutes|hams adductors:v_kniebeugen_ohne_gewicht v_einbeinige_beinpresse v_split_squat_kurzhantel_ v_ausfallschritte_langhantel_ lunge v_gehende_ausfallschritte bulgarian v_step_ups
+quads glutes|adductors hams:v_belt_squat
+quads glutes|hams abs:v_pistol_squat
+quads|glutes adductors:v_hack_squat_maschine_ v_pendulum_squat
+quads glutes|sidedelt traps abs:v_overhead_squat
+quads|abs:v_sissy_squat
+quads glutes|calves hams:v_jump_squat v_schlittenschieben v_box_jumps
+quads|glutes:v_wandsitzen
+calves|:v_wadenheben_an_der_beinpresse calf v_wadenheben_einbeinig v_wadenheben_maschine_ v_wadenheben_sitzend
+hams|calves:legcurl v_beinbeuger_stehend
+glutes quads|hams adductors:v_rueckwaerts_ausfallschritte
+quads adductors|glutes:v_seitliche_ausfallschritte
+hams|glutes calves lowerback:v_nordic_curls
+hams glutes|lowerback calves:v_glute_ham_raise
+glutes|hams quads:thrust v_hip_thrust_einbeinig v_hip_thrust_maschine_ bridge
+glutes|adductors hams:v_frog_pumps
+abductors glutes|:v_abduktorenmaschine
+abductors|glutes:v_abduktion_kabel_
+glutes|hams:kickback v_glute_kickback_maschine_
+glutes hams|lowerback:pullthru
+glutes hams|lowerback frontdelt abs:v_kettlebell_swing
+obliques abs|:v_schraege_crunches v_russian_twist
+abs|obliques quads:v_sit_ups v_dead_bug
+obliques abs|quads:v_fahrrad_crunches
+abs|quads:v_beinheben_liegend v_flutter_kicks
+abs|quads obliques:v_v_ups v_hollow_hold
+abs|quads obliques forearm:legraise v_haengendes_knieheben
+abs|obliques quads lats:v_toes_to_bar
+abs|quads triceps:v_l_sit
+abs|obliques frontdelt glutes:plank
+abs|quads frontdelt obliques:v_mountain_climbers
+abs|lats obliques triceps:v_ab_wheel_rollout
+obliques abs|abductors sidedelt:v_seitstuetz
+obliques|abs:v_seitbeugen_kurzhantel_
+obliques abs|frontdelt lats:v_holzhacker_kabel_
+obliques abs|chest frontdelt:v_pallof_press_kabel_
+quads glutes hams traps|lowerback frontdelt calves:v_clean v_power_clean v_hang_clean
+quads glutes frontdelt traps|hams triceps lowerback:v_clean_and_jerk
+quads glutes hams traps|sidedelt lowerback calves:v_snatch
+quads glutes frontdelt|triceps sidedelt abs:v_thruster
+quads chest abs|frontdelt triceps calves:v_burpees
+quads glutes frontdelt|triceps abs:v_wall_ball
+frontdelt abs|forearm sidedelt quads:v_battle_ropes
+sidedelt abs glutes|quads obliques triceps:v_turkish_get_up
+quads calves|glutes hams:v_gehen
+quads hams calves|glutes abs:v_laufen v_laufband
+quads|hams glutes calves:v_ergometer v_radfahren
+quads|hams glutes chest midback:v_air_bike
+quads glutes|hams chest midback calves:v_crosstrainer
+glutes quads|calves hams:v_stairmaster
+midback quads|lats hams biceps glutes:v_rudergeraet
+calves|quads forearm:v_seilspringen
+lats sidedelt|midback abs glutes triceps:v_schwimmen`).split('\n').forEach(l=>{const[m,ids]=l.split(':'),n=m.split('|').map(x=>x.split(' ').filter(Boolean).map(y=>M3[y]).join(', '));ids.split(' ').forEach(i=>FIG3[i]=n)});
+function fig3d(id){const s=dlg.querySelector('.fig3');if(!s)return;const flat=s.innerHTML;s.innerHTML='';import('./fig3d.js?v=2').then(m=>m.show(s,id,still)).catch(e=>{console.warn('3D geht nicht',e);s.classList.remove('fig3');s.innerHTML=flat;dlg.querySelector('.turn')?.remove()})}
 function infoDraw(id){const d=ex(id),k=anim(d),m3=FIG3[id],fig=k?`<div class="stage${m3?' fig3':''}"><svg class="anim" viewBox="0 -16 200 216" data-anim="${k}" role="img" aria-label="Animation: ${esc(d.n)}">${draw(k,0)}</svg></div>`:'<p class="mut pad">Für diese Übung gibt es noch keine Animation.</p>';
  open(`<div class="ihead"><button class="back" data-a="close" aria-label="Zurück">←</button><b>${esc(d.n)}</b></div><div class="tabs">${[['sum','Übersicht'],['his','Verlauf'],['how','Anleitung']].map(([t,n])=>`<button data-t="${t}" class="${t===ix.tab?'on':''}">${n}</button>`).join('')}</div>
 <div class="ibody">${ix.tab==='his'?histBody(id):fig+`<h2 class="ititle">${esc(d.n)}</h2>${m3?`<div class="mus3"><span><i></i>${m3[0]}</span>${m3[1]?`<span><i class="s"></i>${m3[1]}</span>`:''}</div><div class="mut turn">Zum Drehen seitlich wischen</div>`:`<div class="mut">Primär: ${esc(d.m)}</div>`}`+(ix.tab==='sum'?sumBody(id):d.tips.length?`<ol>${d.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:'<p class="mut">Keine Hinweise hinterlegt.</p>')+(ix.tab==='how'&&items[id]?`<button class="x w" data-a="del" data-v="${id}">Übung löschen</button>`:'')}</div>`);
