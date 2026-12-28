@@ -197,6 +197,10 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div id="v-me" hidden>
 <h1>Mein Ziel</h1>
 <div class="card" id="plan"></div>
+<div class="card" id="keyBox" hidden><label>✨ KI-Schlüssel (Claude API)<input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+<div class="g"><button type="button" class="p" id="keySave">Speichern</button><button type="button" id="keyDel">Entfernen</button></div>
+<p class="mut" id="keyMsg" role="status"></p>
+<p class="mut">Er bleibt nur auf diesem Gerät. Fotos und Beschreibungen gehen zum Schätzen direkt an Anthropic, die Kosten laufen über dein API-Konto.</p></div>
 <div class="card" id="ownBox"><label>Kalorienziel selbst festlegen<input id="own" type="number" inputmode="numeric" step="10" placeholder="kcal pro Tag"></label>
 <div class="g"><button type="button" class="p" id="ownSave">Speichern</button><button type="button" id="ownAuto">Automatisch</button></div>
 <p class="mut" id="ownMsg" role="status"></p></div>
@@ -245,8 +249,8 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <button id="sWeight"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 10a5 5 0 0 1 8 0M12 11l2-2"/></svg>Gewicht eintragen</button>
 </div>
 <nav id="nav"><button data-v="today">Heute</button><button id="plus" aria-label="Hinzufügen" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-v="trend">Verlauf</button></nav>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.11.0/dist/inlined/index.js"></script>
+<script src="lib/html5-qrcode.js"></script>
+<script src="lib/zbar-wasm.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
@@ -615,7 +619,7 @@ const fromOFF=p=>{
 };
 async function off(url){const r=await fetch(url,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()}
 const FORMAT='Nur JSON, ohne weiteren Text. Werte pro 100 g oder 100 ml als Zahlen: n (deutscher Name), k (kcal), e (Eiweiß g), c (Kohlenhydrate g), f (Fett g). Dazu u: "ml" bei Getränken, sonst "g". Dazu por: Größe einer Portion in g oder ml laut Hersteller, falls bekannt.';
-const aiError=e=>e?.code==='rate_limited'?'Limit erreicht, bitte später nochmal.':'Online-Suche hat nicht geklappt. Du kannst die Werte selbst eintragen.';
+const aiError=e=>e?.info?e.info:e?.code==='rate_limited'?'Limit erreicht, bitte später nochmal.':'Online-Suche hat nicht geklappt. Du kannst die Werte selbst eintragen.';
 
 async function searchOnline(){
   const q=$('q').value.trim();if(!q)return say('Bitte erst ein Lebensmittel eingeben.');
@@ -628,10 +632,10 @@ async function searchOnline(){
   if(my!==seq)return;
   if(!sample){results(local(q));return say('Online-Suche ist hier nicht verfügbar.')}
   try{
-    const l=await sample.json(`Suche im Web die Nährwerte für das Lebensmittel ${JSON.stringify(q)}. Gib bis zu 4 passende Varianten als JSON-Array. ${FORMAT} Setze est:true, wenn ein Wert geschätzt ist.`,{webSearch:true});
+    const l=await sample.json(`${sample.own?'Schätze':'Suche im Web'} die Nährwerte für das Lebensmittel ${JSON.stringify(q)}. Gib bis zu 4 passende Varianten als JSON-Array. ${FORMAT} Setze est:true, wenn ein Wert geschätzt ist.`,{webSearch:true});
     if(my!==seq)return;
-    const ok=(Array.isArray(l)?l:[]).map(p=>{const v=clean(p);return v&&{...v,est:!!p.est}}).filter(Boolean);
-    results(ok);say(ok.length?'Online gefunden. Werte bitte prüfen.':'Nichts gefunden.');
+    const ok=(Array.isArray(l)?l:[]).map(p=>{const v=clean(p);return v&&{...v,est:!!sample.own||!!p.est}}).filter(Boolean);
+    results(ok);say(ok.length?(sample.own?'Von der KI geschätzt. Werte bitte prüfen.':'Online gefunden. Werte bitte prüfen.'):'Nichts gefunden.');
   }catch(e){if(my===seq)say(aiError(e))}
 }
 $('online').onclick=searchOnline;
@@ -647,7 +651,7 @@ async function lookup(raw){
   try{const j=await off(`https://world.openfoodfacts.org/api/v2/product/${bc}.json?fields=product_name_de,product_name,brands,quantity,serving_size,serving_quantity,nutriments`);p=j.product&&fromOFF(j.product)}catch(_){}
   if(my!==seq)return;
   if(p){pick(p,bc);return say('Von Open Food Facts. Bitte mit der Packung vergleichen.')}
-  pick({},bc);$('item').querySelector('details').open=true;$('bcBtn').hidden=!sample;$('bcBtn').dataset.bc=bc;
+  pick({},bc);$('item').querySelector('details').open=true;$('bcBtn').hidden=!sample||sample.own;$('bcBtn').dataset.bc=bc;
   say(`Barcode ${bc} ist noch nicht in deiner Liste. Trag Name und Werte einmal ein, dann bleibt er gespeichert.`);
 }
 $('bcBtn').onclick=async()=>{
@@ -813,7 +817,7 @@ $('tab').onchange=async ev=>{
     if(Number(r?.por)>0&&Number(r.por)<=2000){$('por').value=Number(r.por);$('amt').value=Number(r.por)}
     $('item').querySelector('details').open=true;preview();
     tabSay(got.length===4?'Gelesen. Vergleich die Werte, gib ggf. einen Namen ein und tipp auf „Nur Produkt speichern“.':'Nicht alles lesbar. Ergänz die leeren Felder oder mach ein schärferes Foto.');
-  }catch(e){tabSay(e?.code==='rate_limited'?'Limit erreicht. Bitte tipp die Werte von der Packung ab.':'Lesen hat nicht geklappt. Bitte tipp die Werte ab.')}
+  }catch(e){tabSay(e?.info?e.info+' Du kannst die Werte auch abtippen.':e?.code==='rate_limited'?'Limit erreicht. Bitte tipp die Werte von der Packung ab.':'Lesen hat nicht geklappt. Bitte tipp die Werte ab.')}
   finally{busy=false}
 };
 $('manual').onclick=()=>{seq++;pick({});$('item').querySelector('details').open=true};
@@ -842,7 +846,49 @@ $('date').onchange=()=>{if(!$('date').value)$('date').value=today();render()};
 const month=new Date().getMonth(),icons=month<2||month===11?['❄️','❄️','✨']:month<5?['🌸','🌸','🌱']:month<8?['☀️','✨','🌻']:['🍂','🍁','🍂'];
 for(let i=0;i<14;i++){const p=el('span',icons[i%3]);p.style.cssText=`left:${(i*37)%96}%;font-size:${10+i%4*3}px;animation-duration:${9+i%5*2}s;animation-delay:-${i*1.7}s`;$('season').append(p)}
 /* Außerhalb von Claude (z. B. GitHub Pages) gibt es keine KI: Knöpfe ausblenden */
-if(!window.claude?.use)for(const id of ['ai','sAi','tabBtn'])$(id).hidden=true;
+/* Mit eigenem Claude-API-Schlüssel geht sie trotzdem. Der Schlüssel liegt nur in diesem Browser, nie im Code. */
+const readKey=()=>{try{return localStorage.getItem('kal_key')||''}catch(_){return''}};
+const fail=(info,code)=>Object.assign(new Error(info),{info,code});
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function claudeApi(key,content){
+  let r;
+  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:AbortSignal.timeout(90000),
+    headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:8000,messages:[{role:'user',content}]})})}
+  catch(_){throw fail('Keine Verbindung zur KI. Prüf dein Internet und versuch es nochmal.')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){
+    const m=String(j?.error?.message||'');
+    if(r.status===401)throw fail('Der KI-Schlüssel ist ungültig. Prüf ihn unter „Mein Ziel“.');
+    if(/credit|billing/i.test(m)||r.status===402)throw fail('Kein Guthaben auf deinem API-Konto.');
+    if(r.status===429)throw fail('Zu viele Anfragen, warte kurz.','rate_limited');
+    if(r.status>=500)throw fail('Die KI ist gerade überlastet. Versuch es gleich nochmal.');
+    throw fail('KI-Fehler '+r.status+(m?': '+m.slice(0,120):'')+'.');
+  }
+  return(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+}
+function ownAi(){
+  const key=readKey();sample=null;
+  if(key)sample={own:true,limits:async()=>({images:true}),json:async(prompt,o={})=>{
+    const content=[];
+    for(const img of o.images||[])content.push({type:'image',source:{type:'base64',media_type:img.type||'image/jpeg',data:await b64(img)}});
+    content.push({type:'text',text:prompt});
+    const t=await claudeApi(key,content),m=t.match(/[\[{][\s\S]*[\]}]/);
+    try{return JSON.parse(m[0])}catch(_){throw fail('Die KI hat keine lesbare Antwort gegeben. Versuch es nochmal.')}
+  }};
+  for(const id of ['ai','sAi','tabBtn'])$(id).hidden=!key;
+  $('keyDel').disabled=!key;$('keyMsg').textContent=key?'KI ist eingeschaltet.':'KI ist aus.';
+}
+if(!window.claude?.use){
+  $('keyBox').hidden=false;ownAi();
+  $('keySave').onclick=async()=>{
+    const key=$('keyIn').value.trim();if(!/^sk-ant-\S{20,}$/.test(key))return $('keyMsg').textContent='Das sieht nicht nach einem Claude-Schlüssel aus. Er beginnt mit sk-ant-.';
+    $('keyMsg').textContent='Schlüssel wird geprüft …';
+    try{await claudeApi(key,'Antworte nur mit OK.');localStorage.setItem('kal_key',key);$('keyIn').value='';ownAi();$('keyMsg').textContent='Klappt! Die KI ist eingeschaltet.'}
+    catch(e){$('keyMsg').textContent=e?.info||'Konnte nicht gespeichert werden.'}
+  };
+  $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
+}
 S.profile?show('today'):start();connect();
 </script>
 </body>
