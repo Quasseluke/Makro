@@ -149,8 +149,15 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div class="card" id="ai">
 <b>✨ KI-Erfassung</b>
 <textarea id="desc" rows="2" placeholder="z. B. 2 Eier, ein Vollkornbrot mit Butter" aria-label="Essen beschreiben"></textarea>
-<div class="g"><button type="button" id="mic" hidden>🎤 Diktieren</button><button type="button" id="aiPhoto">📷 Foto</button></div>
-<p><button type="button" class="p" id="aiGo">Schätzen</button></p>
+<div id="aiTools"><div class="g"><button type="button" id="mic" hidden>🎤 Diktieren</button><button type="button" id="aiPhoto">📷 Foto</button></div>
+<p><button type="button" class="p" id="aiGo">Schätzen</button></p></div>
+<div id="bridge" hidden>
+<p class="mut">Kostenlos über deine Claude-App:</p>
+<button type="button" class="p" id="brCopy">1. Für Claude kopieren</button>
+<p class="mut">2. In der Claude-App ein Foto vom Essen anhängen, den kopierten Text dazu einfügen und senden. Danach Claudes Antwort kopieren.</p>
+<button type="button" class="p" id="brPaste">3. Antwort einfügen</button>
+<textarea id="brText" rows="2" placeholder="Oder Antwort hier einfügen" aria-label="Antwort von Claude einfügen"></textarea>
+</div>
 <input type="file" id="meal" accept="image/*" capture="environment" hidden>
 <p class="mut" id="aiMsg" role="status"></p>
 <div id="aiSum"></div>
@@ -168,6 +175,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <p class="mut" id="forCode" hidden></p>
 <button type="button" id="tabBtn">📷 Nährwerttabelle fotografieren</button>
 <input type="file" id="tab" accept="image/*" capture="environment" hidden>
+<textarea id="tabText" rows="2" placeholder="Text der Nährwerttabelle hier einfügen oder scannen" aria-label="Text der Nährwerttabelle"></textarea>
 <p class="mut" id="tabMsg" role="status"></p>
 <label>Name<input id="name"></label>
 <label>1 Portion in g oder ml (steht auf der Packung)<input id="por" type="number" min="1" inputmode="decimal" placeholder="optional"></label>
@@ -197,7 +205,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div id="v-me" hidden>
 <h1>Mein Ziel</h1>
 <div class="card" id="plan"></div>
-<div class="card" id="keyBox" hidden><label>✨ KI-Schlüssel (Claude API)<input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+<div class="card" id="keyBox" hidden><label>✨ KI-Schlüssel (Claude API, optional, kostet Geld)<input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
 <div class="g"><button type="button" class="p" id="keySave">Speichern</button><button type="button" id="keyDel">Entfernen</button></div>
 <p class="mut" id="keyMsg" role="status"></p>
 <p class="mut">Er bleibt nur auf diesem Gerät. Fotos und Beschreibungen gehen zum Schätzen direkt an Anthropic, die Kosten laufen über dein API-Konto.</p></div>
@@ -589,7 +597,7 @@ const MEALS=['Frühstück','Mittagessen','Abendessen','Snack'];
 const mealNow=()=>{const h=new Date().getHours();return MEALS[h<11?0:h<15?1:h>=17&&h<22?2:3]};
 const unitOf=x=>x.u||(DRINK.test(x.n||'')&&!NODRINK.test(x.n||'')&&!(x.k/(x.a||100)>1)?'ml':'g');
 function pick(p,barcode=''){$('unit').value=unitOf(p);
-  $('tabMsg').textContent='';unitChosen=!!p.u;$('forCode').hidden=!barcode;$('forCode').textContent='Barcode '+barcode;$('meal_').value=mealNow();
+  $('tabMsg').textContent='';$('tabText').value='';unitChosen=!!p.u;$('forCode').hidden=!barcode;$('forCode').textContent='Barcode '+barcode;$('meal_').value=mealNow();
   code=barcode;$('item').hidden=false;$('results').replaceChildren();
   $('name').value=p.n||'';for(const x of 'kecf')$(x).value=p[x]??'';$('por').value=p.por||'';$('amt').value=p.por||100;preview();
   extra=p;if([...'ecf'].some(x=>p[x]==null)){$('item').querySelector('details').open=true}
@@ -766,6 +774,28 @@ function aiShow(){
   $('aiAdd').hidden=!found.length;
   $('aiSum').replaceChildren(...(found.length?[totalBox(sumUp(found.map(part)))]:[]));
 }
+const mealPrompt=(image,text)=>`Du schätzt Mahlzeiten für ein Ernährungstagebuch. ${image?'Erkenne die Lebensmittel auf dem Foto.':''} Beschreibung: ${JSON.stringify(text)}. Antworte nur mit einem JSON-Array, ein Objekt pro Lebensmittel: d (kurzer Name des ganzen Gerichts, in jedem Objekt gleich), n (deutscher Name), g (geschätzte gegessene Menge in Gramm), und pro 100 g: k (kcal), e (Eiweiß g), c (Kohlenhydrate g), f (Fett g), u ("ml" bei Getränken, sonst "g"). Denk an Öl und Soßen. Ohne Essen: [].`;
+function takeDishes(l){
+  found=(Array.isArray(l)?l:[]).map(p=>{const v=clean(p),g=Math.round(Number(p?.g));return v&&g>0&&g<=5000?{...v,g}:null}).filter(Boolean);
+  dish=String((Array.isArray(l)&&l[0]?.d)||'').slice(0,60);
+  aiShow();aiSay(found.length?'Schätzung. Prüf bitte die Mengen.':'Kein Essen erkannt.');
+}
+/* Kostenloser Weg: Text für die Claude-App kopieren, Antwort zurück einfügen */
+$('brCopy').onclick=async()=>{
+  const t=mealPrompt(true,$('desc').value.trim())+' Schreib das JSON in einen Codeblock.';
+  try{await navigator.clipboard.writeText(t);aiSay('Kopiert. Jetzt in die Claude-App wechseln.')}
+  catch(_){$('brText').value=t;$('brText').focus();$('brText').select();aiSay('Bitte den markierten Text von Hand kopieren.')}
+};
+function brTake(t){
+  const m=t.replace(/[“”„]/g,'"').match(/\[[\s\S]*\]/);let l=null;try{l=JSON.parse(m[0])}catch(_){}
+  if(!Array.isArray(l))return aiSay('Das ist keine passende Antwort. Kopier in Claude den ganzen Codeblock.');
+  $('brText').value='';takeDishes(l);
+}
+$('brPaste').onclick=async()=>{
+  let t='';try{t=await navigator.clipboard.readText()}catch(_){$('brText').focus();return aiSay('Halte den Finger ins Feld und tipp auf „Einsetzen“.')}
+  t.trim()?brTake(t):aiSay('Es ist nichts kopiert.');
+};
+$('brText').onpaste=()=>setTimeout(()=>brTake($('brText').value));
 async function ai(image){
   if(busy)return;
   const text=$('desc').value.trim();
@@ -775,10 +805,8 @@ async function ai(image){
   try{
     const opts={};
     if(image){if(!(await sample.limits()).images){aiSay('Fotos gehen hier nicht. Beschreib dein Essen.');return}opts.images=[image]}
-    const l=await sample.json(`Du schätzt Mahlzeiten für ein Ernährungstagebuch. ${image?'Erkenne die Lebensmittel auf dem Foto.':''} Beschreibung: ${JSON.stringify(text)}. Antworte nur mit einem JSON-Array, ein Objekt pro Lebensmittel: d (kurzer Name des ganzen Gerichts, in jedem Objekt gleich), n (deutscher Name), g (geschätzte gegessene Menge in Gramm), und pro 100 g: k (kcal), e (Eiweiß g), c (Kohlenhydrate g), f (Fett g), u ("ml" bei Getränken, sonst "g"). Denk an Öl und Soßen. Ohne Essen: [].`,opts);
-    found=(Array.isArray(l)?l:[]).map(p=>{const v=clean(p),g=Math.round(Number(p?.g));return v&&g>0&&g<=5000?{...v,g}:null}).filter(Boolean);
-    dish=String((Array.isArray(l)&&l[0]?.d)||'').slice(0,60);
-    aiShow();aiSay(found.length?'Schätzung. Prüf bitte die Mengen.':'Kein Essen erkannt.');
+    const l=await sample.json(mealPrompt(image,text),opts);
+    takeDishes(l);
   }catch(e){aiSay(aiError(e))}finally{busy=false}
 }
 async function shrink(file){
@@ -794,6 +822,38 @@ $('aiAdd').onclick=()=>{
   const items=found.map(part),t=sumUp(items);
   list.push(items.length>1?{n:dish||items[0].n+' & mehr',...t,a:Math.round(t.a),m:mealNow(),items}:{...items[0],m:mealNow()});
   save('days',day);found=[];aiShow();aiSay('');$('desc').value='';show('today');
+};
+/* Nährwerttabelle aus Text lesen, ohne KI. Erkannter Text kommt zeilenweise oder spaltenweise an. */
+function readTable(t){
+  t=t.replace(/(\d)\s*[,.]\s*(\d)/g,'$1.$2').replace(/(\d)\s*[\r\n]+\s*(?=k?cal|kj|g\b)/gi,'$1 ');
+  const out={},kcal=t.match(/(\d+(?:\.\d+)?)\s*kcal/i)||t.match(/kcal\D{0,4}(\d+(?:\.\d+)?)/i),kj=t.match(/(\d+(?:\.\d+)?)\s*kj/i);
+  if(kcal)out.k=+kcal[1];else if(kj)out.k=Math.round(kj[1]/4.184);
+  if(/100\s*ml/i.test(t))out.u='ml';
+  const body=t.replace(/(?:pro|je|per|\()\s*\d+(?:\.\d+)?\s*(?:g|ml)\b\)?/gi,' ').replace(/\b100\s*(?:g|ml)\b/gi,' ');
+  const re=/(?:un)?gesättigte\w*(?:\s+fettsäuren)?|kohlenhydrate?|zucker|ballaststoffe?|eiwei(?:ß|ss)|protein|salz|fett/gi;
+  const kind=w=>/gesätt/i.test(w)?'s':/^kohl/i.test(w)?'c':/^zuck/i.test(w)?'z':/^ball/i.test(w)?'b':/^(eiw|prot)/i.test(w)?'e':/^salz/i.test(w)?'x':'f';
+  const nums=x=>[...x.matchAll(/(\d+(?:\.\d+)?)\s*g(?![a-zäöü])/gi)].map(m=>+m[1]);
+  const marks=[...body.matchAll(re)].map(m=>({t:kind(m[0]),from:m.index,to:m.index+m[0].length}));
+  const err=o=>o.k>0&&'ecf'.split('').every(x=>o[x]!=null)?Math.abs(4*o.e+4*o.c+9*o.f+2*(o.b||0)-o.k)/Math.max(o.k,20):9;
+  const tries=[],rows={...out};
+  marks.forEach((m,i)=>{const v=nums(body.slice(m.to,marks[i+1]?.from));if(v.length&&rows[m.t]==null)rows[m.t]=v[0]});
+  tries.push(rows);
+  const names=marks.map(m=>m.t).filter((x,i,a)=>x!==a[i-1]),vals=marks.length?nums(body.slice(marks.at(-1).to)):[];
+  for(const step of [1,2])if(vals.length>=names.length*step-(step-1)&&names.length>2){const o={...out};names.forEach((x,i)=>{if(o[x]==null)o[x]=vals[i*step]});tries.push(o)}
+  const best=tries.reduce((a,b)=>err(b)<err(a)?b:a);
+  for(const x of 'ecfzb')if(!(best[x]<=100))delete best[x];
+  if(!(best.k<=950))delete best.k;
+  return{...best,fits:err(best)<.25};
+}
+$('tabText').oninput=()=>{
+  const t=$('tabText').value;if(t.trim().length<12)return;
+  const r=readTable(t),got=[...'kecf'].filter(x=>r[x]!=null);
+  if(!got.length)return tabSay('Keine Nährwerte im Text gefunden.');
+  for(const x of 'kecf')$(x).value=r[x]??'';
+  for(const x of 'zb')if(r[x]!=null)extra={...extra,[x]:r[x]};
+  if(r.u&&!unitChosen){$('unit').value='ml';unitChosen=true}
+  $('item').querySelector('details').open=true;preview();
+  tabSay(got.length<4?'Nicht alles erkannt. Bitte ergänz die leeren Felder.':r.fits?'Gelesen. Vergleich die Werte kurz mit der Packung (pro 100 g).':'Achtung: Die Werte passen nicht zusammen. Bitte genau mit der Packung vergleichen.');
 };
 /* Nährwerttabelle vom Foto ablesen, Werte gehören dann zum offenen Barcode */
 const tabSay=t=>$('tabMsg').textContent=t;
@@ -876,8 +936,8 @@ function ownAi(){
     const t=await claudeApi(key,content),m=t.match(/[\[{][\s\S]*[\]}]/);
     try{return JSON.parse(m[0])}catch(_){throw fail('Die KI hat keine lesbare Antwort gegeben. Versuch es nochmal.')}
   }};
-  for(const id of ['ai','sAi','tabBtn'])$(id).hidden=!key;
-  $('keyDel').disabled=!key;$('keyMsg').textContent=key?'KI ist eingeschaltet.':'KI ist aus.';
+  for(const id of ['aiTools','tabBtn'])$(id).hidden=!key;$('bridge').hidden=!!key;
+  $('keyDel').disabled=!key;$('keyMsg').textContent=key?'KI ist eingeschaltet.':'Ohne Schlüssel nutzt du kostenlos den Weg über die Claude-App.';
 }
 if(!window.claude?.use){
   $('keyBox').hidden=false;ownAi();
