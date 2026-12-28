@@ -229,6 +229,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <p class="mut" id="impMsg" role="status"></p>
 <p class="mut">Daten: Open Food Facts (ODbL). Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, <a href="https://www.blsdb.de/">blsdb.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, gekürzt auf die Hauptnährwerte.</p></div>
 <p class="mut" id="store"></p>
+<p class="mut" id="ver"></p>
 <p class="mut">Schätzwerte, keine ärztliche Beratung. Online-Daten können Fehler haben, vergleiche mit der Packung.</p>
 </div>
 </main>
@@ -1217,7 +1218,21 @@ if(!window.claude?.use){
   };
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
-S.profile?show('today'):start();connect();
+/* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
+   Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
+const VERSION='2026-12-28-1533';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+async function checkUpdate(){
+  if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
+  try{
+    const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.text()).trim();if(!/^[\w-]{4,40}$/.test(v)||v===VERSION)return;
+    if(new URLSearchParams(location.search).get('v')===v)return;
+    const idle=!$('v-today').hidden&&$('detail').hidden&&$('sheet').hidden;
+    if(idle)location.replace(location.pathname+'?v='+v);
+  }catch(_){}
+}
+document.addEventListener('visibilitychange',checkUpdate);setInterval(checkUpdate,300000);
+S.profile?show('today'):start();connect();checkUpdate();
 </script>
 </body>
 </html>
