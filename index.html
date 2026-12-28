@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Makro</title>
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="avocado-180.png">
+<link rel="icon" type="image/svg+xml" href="avocado.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -136,7 +136,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 main button,.card button{background:var(--card);border:1px solid var(--line)}
 .row button,.airow button,.link{background:none!important;border:0!important}
 header{margin:0 0 16px;gap:12px}header h1{margin:0}
-.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#26344f,#0c0f16);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -10px var(--ac);position:relative;flex:none}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#6fe3b8,#0e9f7e);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -10px #0e9f7e;position:relative;flex:none}
 #streak{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:.9rem}
 .week{gap:4px;margin-bottom:14px}.week button{border-radius:11px;padding:7px 0;border:0!important;background:none}.week button.hit b{color:var(--ac)}.week button[aria-pressed=true]{background:var(--ac)!important;color:#fff}.week button[aria-pressed=true] b{color:#fff}
 .hero{display:flex;align-items:center;gap:12px;border-radius:24px;padding:20px;margin:0 0 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,var(--card)),var(--card) 75%);border:1px solid color-mix(in srgb,var(--ac) 35%,var(--line))}
@@ -166,7 +166,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 
 <div id="v-today">
 <div class="mut dl0" id="dayTxt"></div>
-<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 100 100" width="100%" fill="none" stroke-width="8.5" stroke-linecap="round"><path stroke="#ffb547" d="M60 17.500A34 34 0 0 1 70.500 77.300"/><path stroke="#7ea6ff" d="M58.800 82.800A34 34 0 0 1 25.300 73.400"/><path stroke="#ff7aa8" d="M17 58A34 34 0 0 1 41 17.200"/><g stroke="#fff" stroke-width="4.600"><path d="M36.500 33v9a5.500 5.500 0 0 0 11 0v-9M42 33v34M59 67V33c5 3 6 9 6 15 0 4-2 6-6 6"/></g></svg></span><h1 id="dayH">Heute</h1><span id="streak" hidden></span><button id="goalBtn">Mein Ziel</button></header>
+<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 1024 1024" width="100%"><g transform="translate(512 512) scale(1.12) rotate(18) translate(-512 -508)"><path d="M512 160c-84 0-124 84-150 172-24 82-88 134-88 256 0 150 106 258 238 258s238-108 238-258c0-122-64-174-88-256-26-88-66-172-150-172z" fill="#3c8230"/><path d="M512 206c-60 0-88 66-110 142-26 88-84 136-84 238 0 126 86 214 194 214s194-88 194-214c0-102-58-150-84-238-22-76-50-142-110-142z" fill="#d6ec86"/><circle cx="512" cy="600" r="112" fill="#96603a"/><path d="M462 566a62 62 0 0 1 48-34" stroke="#e2b48e" stroke-width="24" stroke-linecap="round" fill="none"/></g></svg></span><h1 id="dayH">Heute</h1><span id="streak" hidden></span><button id="goalBtn">Mein Ziel</button></header>
 <input type="date" id="date" aria-label="Tag">
 <div class="week" id="week"></div>
 <div class="hero">
@@ -1301,7 +1301,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-28-1553';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-28-1558';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
