@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kalorien-Tracker</title>
+<title>Makro</title>
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -133,7 +136,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 main button,.card button{background:var(--card);border:1px solid var(--line)}
 .row button,.airow button,.link{background:none!important;border:0!important}
 header{margin:0 0 16px;gap:12px}header h1{margin:0}
-.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 72%,#000));display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -8px var(--ac);position:relative;flex:none}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#26344f,#0c0f16);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -10px var(--ac);position:relative;flex:none}
 #streak{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:.9rem}
 .week{gap:4px;margin-bottom:14px}.week button{border-radius:11px;padding:7px 0;border:0!important;background:none}.week button.hit b{color:var(--ac)}.week button[aria-pressed=true]{background:var(--ac)!important;color:#fff}.week button[aria-pressed=true] b{color:#fff}
 .hero{display:flex;align-items:center;gap:12px;border-radius:24px;padding:20px;margin:0 0 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,var(--card)),var(--card) 75%);border:1px solid color-mix(in srgb,var(--ac) 35%,var(--line))}
@@ -163,7 +166,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 
 <div id="v-today">
 <div class="mut dl0" id="dayTxt"></div>
-<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18M18 21v-7c-2 0-3-2-3-5 0-4 2-6 3-6z"/></svg></span><h1 id="dayH">Heute</h1><span id="streak" hidden></span><button id="goalBtn">Mein Ziel</button></header>
+<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 100 100" width="100%" fill="none" stroke-width="8.5" stroke-linecap="round"><path stroke="#ffb547" d="M60 17.500A34 34 0 0 1 70.500 77.300"/><path stroke="#7ea6ff" d="M58.800 82.800A34 34 0 0 1 25.300 73.400"/><path stroke="#ff7aa8" d="M17 58A34 34 0 0 1 41 17.200"/><g stroke="#fff" stroke-width="4.600"><path d="M36.500 33v9a5.500 5.500 0 0 0 11 0v-9M42 33v34M59 67V33c5 3 6 9 6 15 0 4-2 6-6 6"/></g></svg></span><h1 id="dayH">Heute</h1><span id="streak" hidden></span><button id="goalBtn">Mein Ziel</button></header>
 <input type="date" id="date" aria-label="Tag">
 <div class="week" id="week"></div>
 <div class="hero">
@@ -263,6 +266,12 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 <textarea id="paste" rows="2" placeholder="Oder: Text der Seite hier einfügen" aria-label="Seitentext einfügen"></textarea><button type="button" id="pasteBtn">Eingefügten Text laden</button>
 <p class="mut" id="impMsg" role="status"></p>
 <p class="mut">Daten: Open Food Facts (ODbL). Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, <a href="https://www.blsdb.de/">blsdb.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, gekürzt auf die Hauptnährwerte.</p></div>
+<h2>Daten sichern und umziehen</h2>
+<div class="card"><p class="mut" style="margin-top:0">Kopiert alle Einträge, Produkte, Rezepte und dein Ziel. Der KI-Schlüssel ist nicht dabei.</p>
+<div class="g"><button type="button" class="p" id="bkCopy">Daten kopieren</button><button type="button" id="bkShare" hidden>Als Datei sichern</button></div>
+<textarea id="bkText" rows="2" placeholder="Kopierte Daten hier einfügen" aria-label="Kopierte Daten einfügen"></textarea>
+<div class="g"><button type="button" id="bkLoad">Daten laden</button><label style="margin:0"><input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" aria-label="Datei auswählen"></label></div>
+<p class="mut" id="bkMsg" role="status"></p></div>
 <p class="mut" id="store"></p>
 <p class="mut" id="ver"></p>
 <p class="mut">Schätzwerte, keine ärztliche Beratung. Online-Daten können Fehler haben, vergleiche mit der Packung.</p>
@@ -476,6 +485,7 @@ function wizard(){
     box.append(f);for(const x of ['age','h','kg'])$(x).value=A[x]??'';$('preg').checked=!!A.preg;$('pl').hidden=A.sex!=='w';
     f.onsubmit=ev=>{ev.preventDefault();for(const x of ['age','h','kg'])A[x]=num(x);A.preg=A.sex==='w'&&$('preg').checked;A.age<18?finish():next()};
   }
+  if(!step&&!S.profile){const b=el('button','Ich habe schon Daten: hier laden');b.style.marginTop='12px';b.onclick=()=>{show('me');$('bkText').scrollIntoView({block:'center'})};box.append(b)}
   if(step){const b=el('button','Zurück');b.style.marginTop='12px';b.onclick=()=>{step--;if(Q[step].key==='def'&&A.aim!=='lose')step--;wizard()};box.append(b)}
 }
 const dayNo=d=>Date.parse(d)/864e5;
@@ -1257,9 +1267,41 @@ if(!window.claude?.use){
   };
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
+/* Sicherung: alles außer dem KI-Schlüssel. Laden ergänzt und überschreibt Gleiches, löscht aber nichts. */
+const PARTS=['days','weights','water','products','imp','favs','meals','recipes'],bkSay=t=>$('bkMsg').textContent=t;
+const backup=()=>JSON.stringify({app:'makro',v:1,date:today(),data:Object.fromEntries([...PARTS,'profile','goal'].map(k=>[k,S[k]]))});
+const countDays=d=>Object.values(d||{}).filter(x=>Array.isArray(x)&&x.length).length;
+$('bkCopy').onclick=async()=>{
+  const t=backup();
+  try{await navigator.clipboard.writeText(t);bkSay(`Kopiert: ${countDays(S.days)} Tage mit Einträgen. Jetzt in der neuen App einfügen und auf „Daten laden“ tippen.`)}
+  catch(_){$('bkText').value=t;$('bkText').focus();$('bkText').select();bkSay('Bitte den markierten Text von Hand kopieren.')}
+};
+const bkFileOut=()=>new File([backup()],'makro-sicherung.json',{type:'application/json'});
+try{$('bkShare').hidden=!!window.claude?.use||!navigator.canShare?.({files:[new File(['{}'],'a.json',{type:'application/json'})]})}catch(_){}
+$('bkShare').onclick=()=>navigator.share({files:[bkFileOut()]}).catch(()=>{});
+let armed='';
+async function bkRead(t){
+  let j;try{j=JSON.parse(t);if(j.app!=='makro'||!j.data||typeof j.data!=='object')throw 0}catch(_){return bkSay('Das sind keine Daten aus dieser App. Kopier sie nochmal vollständig.')}
+  if(armed!==t){armed=t;$('bkText').value=t;return bkSay(`${countDays(j.data.days)} Tage mit Einträgen gefunden. Tipp nochmal auf „Daten laden“, um sie zu übernehmen.`)}
+  const d=j.data,obj=x=>x&&typeof x==='object'&&!Array.isArray(x),fin=x=>typeof x==='number'&&isFinite(x);
+  const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
+  const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
+    products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
+    recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
+  for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
+  if(obj(d.profile)&&['age','h','kg','steps'].every(k=>fin(d.profile[k]))){S.profile=d.profile;await save('profile')}
+  await save('goal');armed='';$('bkText').value='';render();dbInfo();bkSay(`Fertig. ${countDays(S.days)} Tage mit Einträgen sind jetzt hier.`);
+}
+$('bkLoad').onclick=async()=>{
+  let t=$('bkText').value.trim();
+  if(!t)try{t=(await navigator.clipboard.readText()).trim()}catch(_){}
+  if(!t){$('bkText').focus();return bkSay('Füg zuerst die kopierten Daten ins Feld ein.')}
+  bkRead(t);
+};
+$('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-28-1543';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-28-1553';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
