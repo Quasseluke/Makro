@@ -84,8 +84,8 @@ h1{font-weight:800;letter-spacing:-.02em}.p,nav #plus{box-shadow:0 8px 20px -8px
 .enter>*{animation:up .45s cubic-bezier(.2,.8,.2,1) backwards}
 .enter>:nth-child(2){animation-delay:.05s}.enter>:nth-child(3){animation-delay:.1s}.enter>:nth-child(4){animation-delay:.15s}.enter>:nth-child(5){animation-delay:.2s}.enter>:nth-child(n+6){animation-delay:.25s}
 #results>*,#aiList>*,#item{animation:up .3s backwards}
-.enter #chart polyline{stroke-dasharray:1000;animation:draw 1.6s ease-out}@keyframes draw{from{stroke-dashoffset:1000}}
-.enter #chart circle{animation:fade .4s .8s backwards}@keyframes fade{from{opacity:0}}
+.enter .wplot polyline{stroke-dasharray:1000;animation:draw 1.6s ease-out}@keyframes draw{from{stroke-dashoffset:1000}}
+.enter .wplot circle{animation:fade .4s .8s backwards}@keyframes fade{from{opacity:0}}
 button{transition:transform .15s,background-color .25s,color .25s}button:active{transform:scale(.94)}
 .opt{animation:up .4s backwards}.opt:nth-of-type(2){animation-delay:.06s}.opt:nth-of-type(3){animation-delay:.12s}.opt:nth-of-type(n+4){animation-delay:.18s}
 #veil:not([hidden]){animation:fade .2s}
@@ -171,6 +171,9 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 .stake[aria-checked=true] i{background:#22b573;border-color:#22b573;color:#fff;animation:bump .4s}.stake span{min-width:0;overflow-wrap:anywhere}.stake small{display:block;color:var(--mut);font-weight:400;font-size:.82rem}
 .stake[aria-checked=true] span{opacity:.6}#sList .sx{width:auto;background:none;border:0;color:var(--mut);padding:10px 8px}
 #sForm{margin-top:12px}#sNew{margin-top:10px}
+.wplot{display:block;margin-top:6px}.wplot text{fill:var(--mut);font-size:10.5px}.whead b{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em}#trendChart .whead b{color:var(--c)}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{flex:1;border:0;background:none;padding:8px 2px;font-size:.85rem;color:var(--mut)}.seg button.on{background:var(--ac);color:#fff}
+.card>h2:first-child{margin-top:4px}
 </style>
 </head>
 <body>
@@ -268,7 +271,10 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 <div id="v-trend" hidden>
 <h1>Verlauf</h1>
 <div class="card" id="weekly"></div>
-<div class="card"><div class="g"><input id="w" type="number" step="0.1" inputmode="decimal" placeholder="Gewicht in kg" aria-label="Gewicht in kg"><button class="p" id="wSave">Speichern</button></div><div id="chart"></div></div>
+<div class="card"><div class="g"><input id="w" type="number" step="0.1" inputmode="decimal" placeholder="Gewicht in kg" aria-label="Gewicht in kg"><button class="p" id="wSave">Speichern</button></div></div>
+<div class="seg" id="wSeg" role="group" aria-label="Zeitraum"><button type="button" data-r="30">1 Monat</button><button type="button" data-r="90">3 Monate</button><button type="button" data-r="365">1 Jahr</button><button type="button" data-r="99999">Alles</button></div>
+<div class="card"><h2>Gewichtsverlauf</h2><div id="chart"></div></div>
+<div class="card"><h2>Gewichtstrend</h2><div id="trendChart"></div></div>
 </div>
 
 <div id="v-me" hidden>
@@ -794,19 +800,50 @@ function streak(){
   if(b.textContent!==t){b.textContent=t;b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
   b.title=`Serie: ${n} Tage am Stück`;b.setAttribute('aria-label',b.title);
 }
+/* Gewicht: ein Graph mit den echten Wiegungen, einer mit dem geglätteten Trend */
+let wRange=30;try{wRange=+localStorage.getItem('kal_range')||30}catch(_){}
+$('wSeg').onclick=ev=>{const r=+ev.target.dataset.r;if(!r)return;wRange=r;try{localStorage.setItem('kal_range',r)}catch(_){}chart()};
+const kgTxt=(v,d=1)=>v.toLocaleString('de-DE',{minimumFractionDigits:d===1?1:0,maximumFractionDigits:d});
+const signed=(v,d)=>(v>0?'+':v<0?'−':'±')+kgTxt(Math.abs(v),d);
+const dShort=(n,long)=>new Date(n*864e5).toLocaleDateString('de-AT',long?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'});
+/* Glättung: gewichtete Gerade um jeden Tag, nahe Wiegungen zählen mehr (etwa 1 Woche in beide Richtungen) */
+function smooth(pts){
+  const x=pts.map(p=>dayNo(p[0])),y=pts.map(p=>+p[1]),out=[],from=x[0],to=x.at(-1),step=Math.max(1,Math.round((to-from)/120));
+  const at=d=>{
+    let h=7,w;do{w=x.map(v=>Math.exp(-(((v-d)/h)**2)/2));h*=1.5}while(w.filter(v=>v>.05).length<Math.min(3,x.length)&&h<400);
+    const s0=w.reduce((a,v)=>a+v,0),mx=x.reduce((a,v,i)=>a+v*w[i],0)/s0,my=y.reduce((a,v,i)=>a+v*w[i],0)/s0;
+    const sxx=x.reduce((a,v,i)=>a+w[i]*(v-mx)**2,0),sxy=x.reduce((a,v,i)=>a+w[i]*(v-mx)*(y[i]-my),0);
+    return my+(sxx/s0>.5?sxy/sxx:0)*(d-mx);
+  };
+  for(let d=from;d<to;d+=step)out.push([d,at(d)]);out.push([to,at(to)]);return out;
+}
+function plot(real,line,label){
+  const all=[...real,...line],x0=all.reduce((a,p)=>Math.min(a,p[0]),1e9),x1=all.reduce((a,p)=>Math.max(a,p[0]),0);
+  let lo=Math.min(...all.map(p=>p[1])),hi=Math.max(...all.map(p=>p[1]));const gap=[.5,1,2,5,10,20,50].find(g=>(hi-lo)/g<=4)||100;
+  lo=Math.floor(lo/gap)*gap;hi=Math.ceil(hi/gap)*gap;if(hi-lo<gap*2){hi+=gap/2;lo=hi-gap*2;lo=Math.floor(lo/gap)*gap;hi=lo+gap*3}
+  const L=34,R=312,T=10,B=138,X=d=>x1>x0?L+6+(d-x0)*(R-L-12)/(x1-x0):(L+R)/2,Y=v=>B-(v-lo)/(hi-lo)*(B-T),f=v=>v.toFixed(1);
+  let g='';for(let v=lo;v<=hi+1e-9;v+=gap)g+=`<line x1="${L}" x2="${R}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="var(--line)"/><text x="${L-5}" y="${f(Y(v)+3.5)}" text-anchor="end">${kgTxt(v,gap<1?1:0)}</text>`;
+  const ticks=x1-x0<2?[x0]:x1-x0<8?[x0,x1]:[x0,Math.round((x0+x1)/2),x1];
+  ticks.forEach((d,i)=>g+=`<text x="${f(X(d))}" y="${B+17}" text-anchor="${ticks.length===1?'middle':i===0?'start':i===ticks.length-1?'end':'middle'}">${dShort(d,x1-x0>300)}</text>`);
+  const path=l=>l.map(p=>f(X(p[0]))+','+f(Y(p[1]))).join(' ');
+  if(line.length>1)g+=`<polygon points="${path(line)} ${f(X(line.at(-1)[0]))},${B} ${f(X(line[0][0]))},${B}" fill="var(--c)" opacity=".13"/><g class="dim">${real.map(p=>`<circle cx="${f(X(p[0]))}" cy="${f(Y(p[1]))}" r="2.2" fill="var(--mut)" opacity=".7"/>`).join('')}</g><polyline pathLength="1000" points="${path(line)}" fill="none" stroke="var(--c)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else g+=`<polyline pathLength="1000" points="${path(real)}" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-linejoin="round"/>${real.length>120?'':real.map(p=>`<circle cx="${f(X(p[0]))}" cy="${f(Y(p[1]))}" r="${real.length>45?1.8:3.2}" fill="var(--ac)"/>`).join('')}`;
+  const box=el('div');box.innerHTML=`<svg class="wplot" viewBox="0 0 320 162" width="100%" role="img">${g}</svg>`;box.firstChild.setAttribute('aria-label',label);return box.firstChild;
+}
 function chart(){
-  const pts=weighIns(daysAgo(60));
-  if(!pts.length){$('chart').replaceChildren(el('p','Noch keine Einträge.','mut'));return}
-  const t=trend(pts.filter(p=>p[0]>=daysAgo(28))),recent=pts.filter(p=>p[0]>=daysAgo(28)),off=pts.length-recent.length;
-  const d0=dayNo(pts[0][0]),span=dayNo(pts.at(-1)[0])-d0,ys=pts.map(p=>+p[1]),lo=Math.min(...ys)-1,hi=Math.max(...ys)+1;
-  const X=i=>span?10+(dayNo(pts[i][0])-d0)*280/span:150,Y=v=>110-(v-lo)/(hi-lo)*100;
-  const xy=ys.map((y,i)=>[X(i),Y(y)]);
-  const line=t?`<line x1="${X(off)}" y1="${Y(t.at(0))}" x2="${X(pts.length-1)}" y2="${Y(t.at(recent.length-1))}" stroke="var(--c)" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>`:'';
-  $('chart').innerHTML=`<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Gewichtsverlauf mit Trend"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${xy.join(' ')}"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--ac)"/>`).join('')}${line}</svg>`;
-  const last=pts.at(-1),kg=v=>v.toLocaleString('de-DE',{maximumFractionDigits:2});
-  $('chart').append(el('h2',t?(Math.abs(t.week)<0.05?'Trend: stabil':`Trend: ${t.week>0?'+':''}${kg(t.week)} kg pro Woche`):'Trend ab 7 Tagen mit mindestens 2 Wiegungen'),
-    el('p',`Zuletzt ${kg(+last[1])} kg am ${last[0].split('-').reverse().join('.')}. Gestrichelt: Trend der letzten 4 Wochen.`,'mut'),
-    el('p','Dein Kalorienziel passt sich alle 2 Wochen an, wenn du in der Zeit mindestens 4 Mal gewogen hast.','mut'));
+  document.querySelectorAll('#wSeg button').forEach(b=>{const on=+b.dataset.r===wRange;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  const all=weighIns(''),pts=weighIns(wRange>9e4?'':daysAgo(wRange)),A=$('chart'),B=$('trendChart');
+  $('wSeg').hidden=all.length<2;
+  if(!pts.length){const m=all.length?'In diesem Zeitraum gibt es keine Einträge.':'Noch keine Einträge. Trag oben dein Gewicht ein.';A.replaceChildren(el('p',m,'mut'));B.replaceChildren(el('p',all.length?m:'Der Trend erscheint ab 2 Wiegungen.','mut'));return}
+  const real=pts.map(p=>[dayNo(p[0]),+p[1]]),last=real.at(-1),diff=last[1]-real[0][1];
+  const head=(big,sub)=>{const d=el('div',null,'whead');d.append(el('b',big),el('span',sub,'mut'));return d};
+  A.replaceChildren(head(kgTxt(last[1],2)+' kg',real.length>1?`${signed(diff,2)} kg seit ${dShort(real[0][0],last[0]-real[0][0]>300)}`:'am '+dShort(last[0])),plot(real,[],'Gewichtsverlauf, zuletzt '+kgTxt(last[1],2)+' kg'));
+  if(real.length<2||last[0]-real[0][0]<3){B.replaceChildren(el('p','Der Trend erscheint, sobald zwischen zwei Wiegungen mindestens 3 Tage liegen.','mut'));return}
+  const line=smooth(pts),t=trend(weighIns(daysAgo(28)));
+  const txt=!t?'Tempo ab 7 Tagen':Math.abs(t.week)<0.05?'stabil':signed(t.week,2)+' kg pro Woche';
+  B.replaceChildren(head(txt,t?'letzte 4 Wochen':`${signed(line.at(-1)[1]-line[0][1],1)} kg im Trend`),plot(real,line,'Gewichtstrend: '+txt),
+    el('p','Der Trend glättet tägliche Schwankungen, zum Beispiel durch Wasser. Graue Punkte: deine Wiegungen.','mut'),
+    el('p','Dein automatisches Kalorienziel passt sich alle 2 Wochen an, wenn du in der Zeit mindestens 4 Mal gewogen hast.','mut'));
 }
 
 /* Suche und Scan */
@@ -1369,7 +1406,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-28-2228';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-28-2234';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
