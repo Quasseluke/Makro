@@ -802,7 +802,7 @@ setInterval(clock,300);
 $('#tm').onclick=()=>{end-=15000;ls.set('end',end);clock()};$('#tp').onclick=()=>{end+=15000;ls.set('end',end);clock()};$('#ts').onclick=()=>{end=0;ls.set('end',0);clock()};
 
 /* ---------- Push bei Pausenende (Server: repup-push) ---------- */
-const PUSH_URL='';
+const PUSH_URL='https://repup-push.muddy-resonance-eae2.workers.dev';
 const pushReady=()=>PUSH_URL&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 function pushBox(){if(!PUSH_URL)return'';const t='<h2>Pausen-Benachrichtigung</h2>';
  if(!pushReady())return t+'<p class="mut">Geht am iPhone nur, wenn du RepUp über das Icon am Home-Bildschirm öffnest.</p>';
