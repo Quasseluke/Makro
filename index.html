@@ -111,6 +111,12 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 #pile{position:fixed;left:0;width:100%;height:94px;pointer-events:none}
 #plus{position:relative}#plus svg.hat{position:absolute;top:-15px;left:-9px;width:34px;height:auto;transform:rotate(-20deg)!important}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
+#season i{animation-name:fall,sway!important;animation-timing-function:linear,ease-in-out!important;animation-iteration-count:infinite,infinite!important;animation-direction:normal,alternate!important}
+@keyframes sway{from{translate:-18px}to{translate:18px}}
+#season u{position:absolute;left:0;bottom:calc(env(safe-area-inset-bottom) + 84px);text-decoration:none;font-size:30px;transform:translateX(-60px);animation:visit 16s linear infinite}
+#season u span{display:inline-block;animation:hop .5s ease-in-out infinite alternate}
+@keyframes visit{0%{transform:translateX(105vw)}55%,100%{transform:translateX(-60px)}}
+@keyframes hop{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-9px) rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){#season{display:none}}
 .mhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}.mhead h2{margin:14px 0 8px}.mhead form{width:100%;margin-bottom:8px}.link{width:auto;background:none;color:var(--mut);font-size:.8rem;padding:4px}
 .row .plusone{color:var(--ac);font-size:1.4rem}
@@ -1168,11 +1174,15 @@ function seasonNow(d=new Date()){
   return{name:'Herbst',c:['🍂','🍁'],n:14};
 }
 let fx=true;try{fx=localStorage.getItem('kal_fx')!=='0'}catch(_){}
+/* Kleine Besucher, die ab und zu durchs Bild hüpfen */
+const VISITORS={'Frühling':[['🦋',180,1],['🐝',320,9]],Sommer:[['🦀',0,1],['🏐',0,9]],Herbst:[['🦔',0,1],['🐿️',0,9]],Halloween:[['🧙‍♀️',380,1],['🐈‍⬛',0,9]],Silvester:[['🥳',0,1],['🚀',300,9]]};
+function visitors(box,name){for(const[ch,up,delay]of VISITORS[name]||[]){const u=document.createElement('u'),s=document.createElement('span');s.textContent=ch;u.append(s);u.style.marginBottom=up+'px';u.style.animationDelay=delay+'s';box.append(u)}}
 function decorate(){
   const x=seasonNow(),r=Math.random,box=$('season');box.replaceChildren();
   $('fxBtn').textContent=x.name+'-Animation: '+(fx?'an':'aus');$('fxBtn').setAttribute('aria-pressed',fx);
   document.querySelector('#plus .hat')?.remove();
   if(!fx)return;
+  setTimeout(()=>visitors(box,x.name));
   if(new Date().getMonth()===11)$('plus').insertAdjacentHTML('beforeend','<svg class="hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.5" fill="#fff"/></svg>');
   if(x.fire){
     const col=['var(--ac)','var(--c)','var(--f)','var(--p)'];
@@ -1180,7 +1190,7 @@ function decorate(){
       for(let j=0;j<16;j++){const a=j/16*6.283,b=el('b');b.style.cssText=`left:${px}%;top:${py}%;background:${col[k]};--x:${Math.cos(a)*70}px;--y:${Math.sin(a)*70+20}px;animation-delay:${k*.6}s`;box.append(b)}}
     return;
   }
-  for(let i=0;i<x.n;i++){const p=el('i',x.c[i%x.c.length]);p.style.cssText=`left:${r()*100}%;font-size:${11+r()*11}px;color:${x.col||'inherit'};--dx:${r()*80-40}px;--rot:${r()*360-180}deg;animation-duration:${8+r()*9}s;animation-delay:${-r()*17}s`;box.append(p)}
+  for(let i=0;i<x.n;i++){const p=el('i',x.c[i%x.c.length]);p.style.cssText=`left:${r()*100}%;font-size:${11+r()*11}px;color:${x.col||'inherit'};--dx:${r()*80-40}px;--rot:${r()*360-180}deg;animation-duration:${8+r()*9}s,${1.5+r()*2}s;animation-delay:${-r()*17}s,${-r()*3}s`;box.append(p)}
 }
 $('fxBtn').onclick=()=>{fx=!fx;try{localStorage.setItem('kal_fx',fx?'1':'0')}catch(_){}decorate()};
 decorate();
@@ -1301,7 +1311,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-28-1558';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-28-2225';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{

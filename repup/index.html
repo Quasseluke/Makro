@@ -65,6 +65,12 @@ ol{padding-left:20px}li{margin-bottom:6px}li::marker{color:var(--acc);font-weigh
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
 #season b{position:absolute;width:5px;height:5px;border-radius:50%;opacity:0;animation:boom 2.4s ease-out infinite}
 @keyframes boom{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+#season i{animation-name:fall,sway!important;animation-timing-function:linear,ease-in-out!important;animation-iteration-count:infinite,infinite!important;animation-direction:normal,alternate!important}
+@keyframes sway{from{translate:-18px}to{translate:18px}}
+#season u{position:absolute;left:0;bottom:calc(env(safe-area-inset-bottom) + 84px);text-decoration:none;font-size:30px;transform:translateX(-60px);animation:visit 16s linear infinite}
+#season u span{display:inline-block;animation:hop .5s ease-in-out infinite alternate}
+@keyframes visit{0%{transform:translateX(105vw)}55%,100%{transform:translateX(-60px)}}
+@keyframes hop{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-9px) rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){#season{display:none}}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}.cal span{padding:6px 0;border-radius:9px;font-size:14px}.cal .hit{background:var(--acc);color:#fff;font-weight:700}.cal .today{outline:2px solid var(--acc)}
 .set .num{padding:8px 0;border:1px solid var(--line);background:var(--bg);color:var(--acc)}.set{grid-template-columns:34px 1fr 60px 60px 40px}.goal{display:block;color:var(--acc);font-weight:700}label{display:block;margin-top:8px}
@@ -926,9 +932,13 @@ function season(d=new Date()){const m=d.getMonth()+1,t=d.getDate();
  if(m<=8)return{name:'Sommer',c:['☀️','🌴','🍉'],n:9};
  return{name:'Herbst',c:['🍂','🍁'],n:14}}
 let fx=ls.get('fx',true);
+/* Kleine Besucher, die ab und zu durchs Bild hüpfen */
+const VISITORS={'Frühling':[['🦋',180,1],['🐝',320,9]],Sommer:[['🦀',0,1],['🏐',0,9]],Herbst:[['🦔',0,1],['🐿️',0,9]],Halloween:[['🧙‍♀️',380,1],['🐈‍⬛',0,9]],Silvester:[['🥳',0,1],['🚀',300,9]]};
+function visitors(box,name){for(const[ch,up,delay]of VISITORS[name]||[]){const u=document.createElement('u'),s=document.createElement('span');s.textContent=ch;u.append(s);u.style.marginBottom=up+'px';u.style.animationDelay=delay+'s';box.append(u)}}
 function decorate(){const box=$('#season'),x=season(),r=Math.random;box.innerHTML='';if(!fx)return;
+ setTimeout(()=>visitors(box,x.name));
  if(x.fire){const col=['var(--acc)','#ffd166','#ff6b9d','#4ade80'];for(let k=0;k<4;k++){const px=15+r()*70,py=8+r()*35,delay=k*.6;for(let j=0;j<16;j++){const a=j/16*6.283;box.innerHTML+=`<b style="left:${px}%;top:${py}%;background:${col[k]};--x:${Math.cos(a)*70}px;--y:${Math.sin(a)*70+20}px;animation-delay:${delay}s"></b>`}}return}
- for(let i=0;i<x.n;i++)box.innerHTML+=`<i style="left:${r()*100}%;font-size:${11+r()*11}px;color:${x.col||'inherit'};--dx:${r()*80-40}px;--rot:${r()*360-180}deg;animation-duration:${8+r()*9}s;animation-delay:${-r()*17}s">${x.c[i%x.c.length]}</i>`}
+ for(let i=0;i<x.n;i++)box.innerHTML+=`<i style="left:${r()*100}%;font-size:${11+r()*11}px;color:${x.col||'inherit'};--dx:${r()*80-40}px;--rot:${r()*360-180}deg;animation-duration:${8+r()*9}s,${1.5+r()*2}s;animation-delay:${-r()*17}s,${-r()*3}s">${x.c[i%x.c.length]}</i>`}
 decorate();
 dlg.addEventListener('close',()=>{if(active&&!draft&&view==='train'&&!dlg.open)render()});
 /* ---------- Liegenbleibender Schnee mit Schneeräumer ---------- */
