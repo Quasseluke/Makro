@@ -667,6 +667,31 @@ if(!window.claude)navigator.storage?.persist?.();
 const backupData=()=>JSON.stringify({app:'workoutlog',items:Object.values(items)});
 function restore(text){let list;try{const j=JSON.parse(text);if(j.app!=='workoutlog')throw 0;list=j.items.filter(x=>x&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id)&&['workout','tpl','ex','body','seed','cfg'].includes(x.type))}catch{open(`<p>Das ist keine gültige Backup-Datei.</p>${close()}`);return}
  ask(`${list.length} Einträge wiederherstellen? Gleiche Einträge werden überschrieben.`,'Wiederherstellen',()=>{list.forEach(put);render()})}
+/* ---------- Import aus Hevy (CSV) ---------- */
+function csvRows(t){const rows=[];let row=[],v='',q=false;t=t.replace(/^\uFEFF/,'');
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'){row.push(v);rows.push(row);row=[];v=''}else if(c!=='\r')v+=c}
+ if(v||row.length){row.push(v);rows.push(row)}return rows}
+function hevyDate(s){const m=/^(\d{1,2}) (\w{3})\w* (\d{4}),? (\d{1,2}):(\d\d)/.exec(s||'');
+ if(!m)return Date.parse(String(s).replace(' ','T'));
+ const mo='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(m[2].toLowerCase());return mo<0?NaN:new Date(+m[3],mo,+m[1],+m[4],+m[5]).getTime()}
+function parseHevy(text){const[head,...rows]=csvRows(text),col=n=>head?.indexOf(n)??-1;
+ if(col('exercise_title')<0||col('start_time')<0)return null;
+ const get=(r,n)=>col(n)<0?'':r[col(n)]||'',norm=n=>n.toLowerCase().replace(/[^a-z0-9äöüß]/g,''),known=new Map(exList().map(e=>[norm(e.n),e.id])),added=new Map(),ws=new Map();
+ for(const r of rows){const name=get(r,'exercise_title').trim(),date=hevyDate(get(r,'start_time'));if(!name||!Number.isFinite(date))continue;
+  let id=known.get(norm(name));
+  if(!id){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;id='eh'+h.toString(36);known.set(norm(name),id);added.set(id,{id,type:'ex',n:name,m:'Sonstiges',tips:[]})}
+  const key=date+'|'+get(r,'title');let w=ws.get(key);
+  if(!w){const end=hevyDate(get(r,'end_time'));let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;
+   w={id:'wh'+h.toString(36),type:'workout',name:get(r,'title')||'Workout',date,min:end>date?Math.max(1,Math.round((end-date)/60000)):1,ex:[]};ws.set(key,w)}
+  let e=w.ex.at(-1);if(!e||e.id!==id){e={id,sets:[]};w.ex.push(e)}
+  const kg=col('weight_kg')>=0?+get(r,'weight_kg')||0:Math.round((+get(r,'weight_lbs')||0)*45.359237)/100,t=get(r,'set_type');
+  e.sets.push({kg,r:Math.round(+get(r,'reps')||+get(r,'duration_seconds')||0),w:t==='warmup'?1:0,t:t==='dropset'?'D':t==='failure'?'F':''})}
+ return{workouts:[...ws.values()],added:[...added.values()]}}
+function importHevy(text){const p=parseHevy(text);
+ if(!p||!p.workouts.length){open(`<p>In dieser Datei habe ich keine Hevy-Workouts gefunden.</p>${close()}`);return}
+ ask(`${p.workouts.length} Workouts importieren?${p.added.length?` ${p.added.length} unbekannte Übungen werden neu angelegt.`:''}`,'Importieren',()=>{[...p.added,...p.workouts].forEach(put);view='hist';render()})}
+
 /* ---------- Verlauf bearbeiten ---------- */
 let edit=null;
 function editDlg(){open(`<h2 style="margin-top:0">Workout bearbeiten</h2><input data-h="name" value="${esc(edit.name)}" aria-label="Name">${edit.ex.map((e,i)=>`<h2>${esc(ex(e.id).n)}</h2>${e.sets.map((s,j)=>`<div class="row" style="margin-top:6px"><span class="mut" style="width:22px">${s.w?'W':s.t||j+1}</span><input inputmode="decimal" data-h="kg" data-e="${i}" data-s="${j}" value="${s.kg}" aria-label="Gewicht"><input inputmode="numeric" data-h="r" data-e="${i}" data-s="${j}" value="${s.r}" aria-label="Wiederholungen"><button class="x" data-a="hrm" data-e="${i}" data-s="${j}" aria-label="Satz löschen">✕</button></div>`).join('')}`).join('')}<button class="p w" data-a="hsave">Speichern</button>${close()}`)}
@@ -751,7 +776,7 @@ function vProg(){const h=hist(),now=new Date();now.setHours(0,0,0,0);now.setDate
  const ids=[...new Set(h.flatMap(w=>w.ex.map(e=>e.id)))];
  return`<h1>Fortschritt</h1><div class="stats"><div class="card"><div class="big">${h.length}</div><div class="mut">Workouts</div></div><div class="card"><div class="big">${h.filter(w=>w.date>=now).length}</div><div class="mut">diese Woche</div></div><div class="card"><div class="big">${fmt(h.reduce((s,w)=>s+vol(w),0)/1000)}</div><div class="mut">Tonnen</div></div></div>
 <h2>Kalender</h2>${calendar()}<h2>Sätze pro Muskelgruppe</h2>${muscles()}<h2>Volumen pro Woche</h2><div class="card">${bars(weeks,'kg, Woche ab Montag')}</div><h2>Rekorde</h2>${ids.map(id=>{const r=records(id);return`<button class="card" style="width:100%;text-align:left" data-a="info" data-v="${id}"><b>${esc(ex(id).n)}</b><div class="mut">${timed(id)?r.r+' s längste Zeit':r.kg?`${fmt(r.kg)} kg max · geschätztes 1RM ${fmt(r.one)} kg`:r.r+' Wdh max'}</div></button>`}).join('')||'<p class="mut">Rekorde erscheinen nach dem ersten Workout.</p>'}
-<h2>Körpergewicht und Maße</h2>${body()}<h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
+<h2>Körpergewicht und Maße</h2>${body()}<h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Aus Hevy importieren</h2><label class="mut">CSV-Datei aus Hevy wählen<input type="file" id="hevy" accept=".csv,text/csv,text/comma-separated-values"></label><h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
 
 /* ---------- Dialoge ---------- */
 const open=h=>{dlg.classList.remove('full');dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
@@ -879,7 +904,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
  else if(a==='newex')open(`<h2 style="margin-top:0">Eigene Übung</h2><input id="en" placeholder="Name" maxlength="60"><select id="em" style="margin-top:8px" aria-label="Muskelgruppe">${MUS.map(m=>`<option>${m}</option>`).join('')}</select><button class="p w" data-a="saveex">Speichern</button>${close()}`);
  else if(a==='saveex'){const n=$('#en').value.trim();if(!n){$('#en').focus();return}put({id:'e'+uid(),type:'ex',n,m:$('#em').value,tips:[]});dlg.close();render()}
 });
-document.addEventListener('change',ev=>{const f=ev.target;if(f.dataset.i==='step')render();if(f.dataset.i==='cfg')flush();if(f.id==='file'&&f.files[0]){f.files[0].text().then(restore);f.value=''}});
+document.addEventListener('change',ev=>{const f=ev.target;if(f.dataset.i==='step')render();if(f.dataset.i==='cfg')flush();if(f.id==='hevy'&&f.files[0]){f.files[0].text().then(importHevy);f.value=''}if(f.id==='file'&&f.files[0]){f.files[0].text().then(restore);f.value=''}});
 document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.i,h=t.dataset.h;
  if(h){if(h==='name')edit.name=t.value;else edit.ex[t.dataset.e].sets[t.dataset.s][h]=t.value;return}
  if(!k)return;
