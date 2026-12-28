@@ -102,8 +102,12 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 #cam u{position:absolute;left:36px;right:36px;height:2px;top:50px;background:var(--ac);box-shadow:0 0 10px var(--ac);animation:laser 1.6s ease-in-out infinite alternate}
 @keyframes laser{to{top:128px}}
 #season{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
-#season span{position:absolute;top:-30px;opacity:.45;animation:fall linear infinite}
-@keyframes fall{50%{transform:translate(30px,55vh) rotate(180deg)}100%{transform:translate(-10px,110vh) rotate(360deg)}}
+#season i{position:absolute;top:-30px;font-style:normal;opacity:.55;animation:fall linear infinite}
+#season b{position:absolute;width:5px;height:5px;border-radius:50%;opacity:0;animation:boom 2.4s ease-out infinite}
+@keyframes boom{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+#pile{position:fixed;left:0;width:100%;height:94px;pointer-events:none}
+#plus{position:relative}#plus svg.hat{position:absolute;top:-15px;left:-9px;width:34px;height:auto;transform:rotate(-20deg)!important}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
 @media(prefers-reduced-motion:reduce){#season{display:none}}
 .mhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}.mhead h2{margin:14px 0 8px}.mhead form{width:100%;margin-bottom:8px}.link{width:auto;background:none;color:var(--mut);font-size:.8rem;padding:4px}
 .row .plusone{color:var(--ac);font-size:1.4rem}
@@ -214,6 +218,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div class="card" id="ownBox"><label>Kalorienziel selbst festlegen<input id="own" type="number" inputmode="numeric" step="10" placeholder="kcal pro Tag"></label>
 <div class="g"><button type="button" class="p" id="ownSave">Speichern</button><button type="button" id="ownAuto">Automatisch</button></div>
 <p class="mut" id="ownMsg" role="status"></p></div>
+<button id="fxBtn" style="margin-bottom:8px"></button>
 <button id="again">Fragen neu beantworten</button>
 <h2>Produktliste</h2>
 <div class="card"><p class="mut">Lade Listen beliebter Produkte von Open Food Facts: Link öffnen, Seite als Datei speichern, hier auswählen.</p>
@@ -236,6 +241,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 <div class="g" style="margin-bottom:8px"><button type="button" id="dSave">Menge speichern</button><button type="button" id="dFav"></button></div>
 <button type="button" class="p" id="dClose">Schließen</button></div></div>
 <div id="season" aria-hidden="true"></div>
+<canvas id="pile" aria-hidden="true" hidden></canvas>
 <div id="scan" hidden role="dialog" aria-modal="true" aria-label="Barcode scannen"><div class="card">
 <b>Barcode scannen</b>
 <div id="cam"><video id="video" playsinline muted></video><i></i><u></u></div>
@@ -1101,9 +1107,72 @@ $('add').onclick=()=>{
 $('wSave').onclick=()=>{const w=num('w');if(!(w>=20&&w<=400))return;const d=today();S.weights[d]=w;save('weights',d);$('w').value='';render()};
 $('date').onchange=()=>{if(!$('date').value)$('date').value=today();render()};
 
-/* Saison: Winter Schnee, Frühling Blüten, Sommer Sonne, Herbst Blätter */
-const month=new Date().getMonth(),icons=month<2||month===11?['❄️','❄️','✨']:month<5?['🌸','🌸','🌱']:month<8?['☀️','✨','🌻']:['🍂','🍁','🍂'];
-for(let i=0;i<14;i++){const p=el('span',icons[i%3]);p.style.cssText=`left:${(i*37)%96}%;font-size:${10+i%4*3}px;animation-duration:${9+i%5*2}s;animation-delay:-${i*1.7}s`;$('season').append(p)}
+/* Jahreszeiten, wie in der Workout-App */
+function seasonNow(d=new Date()){
+  const m=d.getMonth()+1,t=d.getDate();
+  if((m===12&&t===31)||(m===1&&t===1))return{name:'Silvester',fire:1};
+  if(m===10&&t>=25)return{name:'Halloween',c:['🎃','🦇','👻'],n:10};
+  if(m===12||m<=2)return{name:'Winter',c:['❄\uFE0E','❅','❆'],n:22,col:'#9cc4ff'};
+  if(m<=5)return{name:'Frühling',c:['🌸','🌷','🌱'],n:12};
+  if(m<=8)return{name:'Sommer',c:['☀️','🌴','🍉'],n:9};
+  return{name:'Herbst',c:['🍂','🍁'],n:14};
+}
+let fx=true;try{fx=localStorage.getItem('kal_fx')!=='0'}catch(_){}
+function decorate(){
+  const x=seasonNow(),r=Math.random,box=$('season');box.replaceChildren();
+  $('fxBtn').textContent=x.name+'-Animation: '+(fx?'an':'aus');$('fxBtn').setAttribute('aria-pressed',fx);
+  document.querySelector('#plus .hat')?.remove();
+  if(!fx)return;
+  if(new Date().getMonth()===11)$('plus').insertAdjacentHTML('beforeend','<svg class="hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.5" fill="#fff"/></svg>');
+  if(x.fire){
+    const col=['var(--ac)','var(--c)','var(--f)','var(--p)'];
+    for(let k=0;k<4;k++){const px=15+r()*70,py=8+r()*35;
+      for(let j=0;j<16;j++){const a=j/16*6.283,b=el('b');b.style.cssText=`left:${px}%;top:${py}%;background:${col[k]};--x:${Math.cos(a)*70}px;--y:${Math.sin(a)*70+20}px;animation-delay:${k*.6}s`;box.append(b)}}
+    return;
+  }
+  for(let i=0;i<x.n;i++){const p=el('i',x.c[i%x.c.length]);p.style.cssText=`left:${r()*100}%;font-size:${11+r()*11}px;color:${x.col||'inherit'};--dx:${r()*80-40}px;--rot:${r()*360-180}deg;animation-duration:${8+r()*9}s;animation-delay:${-r()*17}s`;box.append(p)}
+}
+$('fxBtn').onclick=()=>{fx=!fx;try{localStorage.setItem('kal_fx',fx?'1':'0')}catch(_){}decorate()};
+decorate();
+/* Schnee bleibt auf der Menüleiste liegen, ein Schneeräumer schiebt ihn weg */
+const pile=$('pile'),pc=pile.getContext('2d'),COL=5,PH=70,LOW=24;
+let snow=[],plow=null,plowDir=1,prevT=0;
+function snowStep(ms){
+  requestAnimationFrame(snowStep);
+  const dt=Math.min(.1,(ms-prevT)/1000);prevT=ms;
+  const m=new Date().getMonth(),on=fx&&!calm.matches&&(m===11||m<2)&&!$('nav').hidden;
+  if(pile.hidden===on)pile.hidden=!on;if(!on)return;
+  const w=innerWidth,dpr=Math.min(3,devicePixelRatio||1),n=Math.ceil(w/COL)+1,W=Math.round(w*dpr),H=Math.round((PH+LOW)*dpr);
+  if(pile.width!==W||pile.height!==H){pile.width=W;pile.height=H}
+  pile.style.bottom=$('nav').offsetHeight-LOW+'px';
+  while(snow.length<n)snow.push(0);snow.length=n;
+  for(let k=0;k<n*dt*1.1;k++){const i=Math.random()*n|0;if(snow[i]<24){snow[i]+=.3;if(i)snow[i-1]+=.15;if(i<n-1)snow[i+1]+=.15}}
+  for(let i=1;i<n-1;i++)snow[i]+=((snow[i-1]+snow[i+1])/2-snow[i])*Math.min(1,dt*3);
+  if(!plow&&snow.reduce((a,b)=>a+b,0)/n>12)plow={x:plowDir>0?-60:w+60,load:0};
+  if(plow){
+    plow.x+=plowDir*70*dt;const blade=plow.x+plowDir*30;
+    for(let i=0;i<n;i++)if(plowDir>0?i*COL<blade:i*COL>blade){plow.load+=snow[i];snow[i]=0}
+    if(plow.x>w+90||plow.x<-90){plow=null;plowDir=-plowDir}
+  }
+  pc.setTransform(dpr,0,0,dpr,0,0);pc.clearRect(0,0,w,PH+LOW);
+  pc.fillStyle='#e4eeff';
+  for(let i=0;i<n-1;i++){const a=snow[i],b=snow[i+1];if(a<.4&&b<.4)continue;pc.beginPath();pc.moveTo(i*COL,PH+LOW);pc.lineTo(i*COL,PH-a);pc.lineTo((i+1)*COL+.6,PH-b);pc.lineTo((i+1)*COL+.6,PH+LOW);pc.fill()}
+  if(plow)drawPlow(plow,'#e4eeff',ms);
+}
+function drawPlow(p,white,ms){
+  const c=pc,acc='#c6ff4a',bob=Math.sin(ms/90);
+  const box=(x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fill()},dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+  c.save();c.translate(p.x,PH);c.scale(plowDir,1);
+  const m=Math.min(20,5+Math.sqrt(p.load)/2);c.fillStyle=white;c.beginPath();c.ellipse(31+m*.6,0,m,m*.8,0,Math.PI,0);c.fill();
+  box(-26,-11,44,11,5.5,'#3a3f4a');for(const x of [-20,-4,11]){dot(x,-5.5,4,'#8b93a3');dot(x,-5.5,1.5,'#3a3f4a')}
+  box(-24,-24+bob,40,14,5,acc);box(4,-32+bob,14,10,3,acc);
+  c.strokeStyle='#8b93a3';c.lineWidth=3;c.beginPath();c.moveTo(14,-14);c.lineTo(27,-10);c.stroke();
+  c.strokeStyle='#f5b301';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(26,-22);c.quadraticCurveTo(34,-11,30,-1);c.stroke();
+  box(-14,-38+bob,12,15,5,'#d64541');dot(-8,-44+bob,7,'#f2c49b');box(-15,-53+bob,14,6,3,'#2f6f4f');dot(-8,-55+bob,3,'#fff');
+  dot(-5,-45+bob,1.1,'#222');c.strokeStyle='#d64541';c.lineWidth=4;c.beginPath();c.moveTo(-6,-33+bob);c.lineTo(6,-31+bob);c.stroke();
+  c.restore();
+}
+requestAnimationFrame(snowStep);
 /* Außerhalb von Claude (z. B. GitHub Pages) gibt es keine KI: Knöpfe ausblenden */
 /* Mit eigenem Claude-API-Schlüssel geht sie trotzdem. Der Schlüssel liegt nur in diesem Browser, nie im Code. */
 const readKey=()=>{try{return localStorage.getItem('kal_key')||''}catch(_){return''}};
