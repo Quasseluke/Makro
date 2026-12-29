@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Ein Workout-Tracker auf Deutsch, ähnlich wie Hevy. Man protokolliert Sätze, Gewicht und Wiederholungen, speichert Vorlagen, nutzt einen Pausentimer und sieht Verlauf, Rekorde und Diagramme. Übungen werden mit animierten Strichfiguren gezeigt.">
 <style>
+@view-transition{navigation:auto}
 :root{--bg:#f4f5f7;--card:#fff;--fg:#14161a;--mut:#667085;--line:#e2e5ea;--acc:#2563eb;--ok:#15803d;--okbg:#dcfce7;--bad:#c62828;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#181b20;--fg:#f2f3f5;--mut:#9aa3b2;--line:#2b3038;--acc:#5b8cff;--ok:#4ade80;--okbg:#12361f;--bad:#ff7a7a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
@@ -117,6 +118,7 @@ details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:cen
 </style>
 </head>
 <body>
+<script src="../gemeinsam.js?v=2026-12-29-0905"></script>
 <main id="app"></main>
 <div id="timer"><span>Pause</span><b id="tleft"></b><button id="tm">−15</button><button id="tp">+15</button><button id="ts">Weiter</button></div>
 <canvas id="pile" aria-hidden="true" hidden></canvas>
@@ -792,7 +794,7 @@ function render(){
  $('#nav').innerHTML=[['train','Training','M2.500 10v4M5.500 7h2v10h-2zM7.500 12h9M16.500 7h2v10h-2zM21.500 10v4'],['ex','Übungen','M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'],['hist','Verlauf','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],['prog','Fortschritt','M5 20v-6M12 20V4M19 20v-10']].map(([k,n,ic])=>`<button data-a="tab" data-v="${k}" class="${view===k?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg>${n}</button>`).join('');
  app.innerHTML={train:draft?vDraft:active?vActive:vStart,ex:vEx,hist:vHist,prog:vProg}[view]();if(view==='prog'&&$('#photos'))photos();status()}
 const tpls=()=>{const d={t_pull:1,t_push:2,t_legs:3},k=t=>t.pos??d[t.id]??1e9;return all('tpl').sort((a,b)=>k(a)-k(b)||a.id.localeCompare(b.id))};
-function vStart(){const t=tpls();const mo=new Date();mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-(mo.getDay()+6)%7);const n=hist().filter(w=>w.date>=mo).length;return`<div class="mut">${new Date().toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'})}</div><div class="logo"><span style="position:relative">${dumbbell()}${new Date().getMonth()===11?'<svg viewBox="0 0 30 24" width="28" style="position:absolute;top:-12px;left:-7px;transform:rotate(-18deg)" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.500" fill="#fff"/></svg>':''}</span><h1>RepUp</h1></div><div class="hero">${dumbbell('wm',170)}<div class="mut">Diese Woche</div><div class="big">${n} ${n===1?'Workout':'Workouts'}</div><button class="p w" data-a="start">Leeres Workout starten</button><button class="w" data-a="newtpl">+ Workout planen</button></div><h2>Vorlagen</h2>
+function vStart(){const t=tpls();const mo=new Date();mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-(mo.getDay()+6)%7);const n=hist().filter(w=>w.date>=mo).length;return`<div class="mut">${new Date().toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'})}</div><div class="logo"><span style="position:relative">${dumbbell()}${new Date().getMonth()===11?'<svg viewBox="0 0 30 24" width="28" style="position:absolute;top:-12px;left:-7px;transform:rotate(-18deg)" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.500" fill="#fff"/></svg>':''}</span><h1>RepUp</h1></div>${window.moveCard?.()||''}<div class="hero">${dumbbell('wm',170)}<div class="mut">Diese Woche</div><div class="big">${n} ${n===1?'Workout':'Workouts'}</div><button class="p w" data-a="start">Leeres Workout starten</button><button class="w" data-a="newtpl">+ Workout planen</button></div><h2>Vorlagen</h2>
 ${t.map((t,i,l)=>`<div class="card"><div class="row"><b class="g">${esc(t.name)}</b>${l.length>1?`<button data-a="mvt" data-v="${i}" data-n="-1" aria-label="${esc(t.name)} nach oben" ${i?'':'disabled'}>↑</button><button data-a="mvt" data-v="${i}" data-n="1" aria-label="${esc(t.name)} nach unten" ${i<l.length-1?'':'disabled'}>↓</button>`:''}</div><div class="mut">${t.ex.map(e=>e.sets+' × '+esc(ex(e.id).n)).join('<br>')}</div><div class="row" style="margin-top:8px"><button class="p g" data-a="start" data-v="${t.id}">Starten</button><button data-a="edittpl" data-v="${t.id}">Bearbeiten</button><button class="x" data-a="del" data-v="${t.id}">Löschen</button></div></div>`).join('')||'<p class="mut">Noch keine Vorlage. Tippe auf „Workout planen“.</p>'}
 <button class="w" data-a="fx">${season().name}-Animation: ${fx?'an':'aus'}</button><p class="mut" id="st"></p>`}
 const restSel=(e,i)=>`<select data-i="exrest" data-e="${i}" style="width:auto" aria-label="Pause für diese Übung">${[...new Set([30,60,90,120,150,180,240,300,e.rest||rest])].sort((a,b)=>a-b).map(x=>`<option value="${x}" ${x===(e.rest||rest)?'selected':''}>${restText(x)}</option>`).join('')}</select>`;
@@ -1021,7 +1023,7 @@ $('#tm').onclick=()=>{end-=15000;ls.set('end',end);clock()};$('#tp').onclick=()=
 const PUSH_URL='https://repup-push.muddy-resonance-eae2.workers.dev';
 const pushReady=()=>PUSH_URL&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 function pushBox(){if(!PUSH_URL)return'';const t='<h2>Pausen-Benachrichtigung</h2>';
- if(!pushReady())return t+'<p class="mut">Geht am iPhone nur, wenn du RepUp über das Icon am Home-Bildschirm öffnest.</p>';
+ if(!pushReady())return t+'<p class="mut">Geht am iPhone nur, wenn du die App über das Icon am Home-Bildschirm öffnest.</p>';
  return t+(ls.get('push',null)&&Notification.permission==='granted'?'<button class="w" data-push="off">Ausschalten</button><button class="w" data-push="test">In 10 Sekunden testen</button><p class="mut">Ist eingeschaltet.</p>':'<button class="p w" data-push="on">Einschalten</button>')}
 const pushSend=(path,seconds)=>{const endpoint=ls.get('push',null);if(PUSH_URL&&endpoint)fetch(PUSH_URL+path,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint,seconds})}).catch(()=>{})};
 async function pushOn(){if(await Notification.requestPermission()!=='granted')throw new Error('Mitteilungen wurden nicht erlaubt.');
