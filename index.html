@@ -307,7 +307,7 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <div class="card" id="keyBox" hidden><label>✨ KI-Schlüssel (Claude API, optional, kostet Geld)<input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
 <div class="g"><button type="button" class="p" id="keySave">Speichern</button><button type="button" id="keyDel">Entfernen</button></div>
 <p class="mut" id="keyMsg" role="status"></p>
-<p class="mut">Er bleibt nur auf diesem Gerät. Fotos und Beschreibungen gehen zum Schätzen direkt an Anthropic, die Kosten laufen über dein API-Konto.</p></div>
+<p class="mut">Er bleibt nur auf diesem Gerät. Fotos und Beschreibungen gehen direkt an Anthropic, bei Fragen an die Avocado auch passende Einträge aus der App. Die Kosten laufen über dein API-Konto.</p></div>
 <div class="card" id="macBox"><b>Nährwerte selbst festlegen</b>
 <div class="seg" id="macSeg" role="group" aria-label="Eingabe in"><button type="button" data-u="g">Gramm</button><button type="button" data-u="p">Prozent</button></div>
 <div class="g mac3"><label style="--col:var(--p)">Eiweiß<input id="mE" type="number" inputmode="numeric" min="0"><span id="mEx"></span></label><label style="--col:var(--c)">Kohlenh.<input id="mC" type="number" inputmode="numeric" min="0" placeholder="Rest"><span id="mCx"></span></label><label style="--col:var(--f)">Fett<input id="mF" type="number" inputmode="numeric" min="0"><span id="mFx"></span></label></div>
@@ -368,7 +368,7 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <label>Ergibt wie viele Portionen?<input id="rPor" type="number" min="1" max="50" value="2" inputmode="numeric"></label>
 <label>Zutat (aus deiner Liste)<input id="rFood" list="foods" autocomplete="off"></label><datalist id="foods"></datalist>
 <div class="g"><input id="rG" type="number" min="1" inputmode="decimal" placeholder="Gramm / ml" aria-label="Gramm oder ml"><button type="button" id="rAdd">Zutat dazu</button></div>
-<div id="rList" style="margin-top:8px"></div><p class="mut" id="rInfo" role="status"></p>
+<div id="rList" style="margin-top:8px"></div><details id="rSteps" hidden style="margin:8px 0;font-size:.92rem"><summary style="cursor:pointer;font-weight:600;padding:4px 0">Zubereitung</summary><ol id="rStepL" style="padding-left:20px;line-height:1.45"></ol></details><p class="mut" id="rInfo" role="status"></p>
 <div class="g"><button type="button" class="p" id="rSave">Speichern</button><button type="button" id="rClose">Abbrechen</button></div>
 </div></div>
 <div id="veil" hidden></div>
@@ -1062,7 +1062,7 @@ const foods=()=>[...Object.values({...imported(),...S.products}).filter(p=>p&&[.
 function openRecipe(key){
   const v=key&&S.recipes[key];editing=key||null;draft=v?v.items.map(i=>({...i})):[];
   $('rName').value=v?.n||'';$('rPor').value=v?.portions||2;$('rFood').value=$('rG').value='';
-  $('foods').replaceChildren();
+  $('foods').replaceChildren();const st=Array.isArray(v?.steps)?v.steps:[];$('rSteps').hidden=!st.length;$('rStepL').replaceChildren(...st.map(s=>el('li',String(s))));
   $('recipe').hidden=false;rShow();
 }
 function rShow(msg){
@@ -1084,7 +1084,7 @@ $('rAdd').onclick=()=>{
 $('rSave').onclick=()=>{
   const n=$('rName').value.trim(),portions=num('rPor');
   if(!n||!draft.length||!(portions>=1&&portions<=50))return rShow('Name, Portionen und mindestens eine Zutat fehlen noch.');
-  const key=editing||slug(n);S.recipes[key]={n,portions,items:draft};save('recipes',key);$('recipe').hidden=true;quick();
+  const key=editing||slug(n);S.recipes[key]={...(editing&&S.recipes[editing]),n,portions,items:draft};save('recipes',key);$('recipe').hidden=true;quick();
 };
 /* Serie: Tage am Stück mit Einträgen; heute darf noch offen sein */
 function streak(){
@@ -1465,8 +1465,8 @@ async function ai(image){
     takeDishes(l);
   }catch(e){aiSay(aiError(e))}finally{busy=false}
 }
-async function shrink(file){
-  const img=await createImageBitmap(file),k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
+async function shrink(file,max=1280){
+  const img=await createImageBitmap(file),k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85));
 }
@@ -1629,21 +1629,22 @@ AVO.driver();requestAnimationFrame(snowStep);
 const readKey=()=>{try{return localStorage.getItem('kal_key')||''}catch(_){return''}};
 const fail=(info,code)=>Object.assign(new Error(info),{info,code});
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
-async function claudeApi(key,content){
+async function claudeApi(key,content,o={}){
   let r;
   try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:AbortSignal.timeout(90000),
     headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:8000,messages:[{role:'user',content}]})})}
+    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:o.max||8000,...(o.system&&{system:o.system}),messages:o.messages||[{role:'user',content}]})})}
   catch(_){throw fail('Keine Verbindung zur KI. Prüf dein Internet und versuch es nochmal.')}
   const j=await r.json().catch(()=>({}));
   if(!r.ok){
     const m=String(j?.error?.message||'');
-    if(r.status===401)throw fail('Der KI-Schlüssel ist ungültig. Prüf ihn unter „Mein Ziel“.');
+    if(r.status===401)throw fail('Der KI-Schlüssel ist ungültig. Prüf ihn im Profil.');
     if(/credit|billing/i.test(m)||r.status===402)throw fail('Kein Guthaben auf deinem API-Konto.');
     if(r.status===429)throw fail('Zu viele Anfragen, warte kurz.','rate_limited');
     if(r.status>=500)throw fail('Die KI ist gerade überlastet. Versuch es gleich nochmal.');
     throw fail('KI-Fehler '+r.status+(m?': '+m.slice(0,120):'')+'.');
   }
+  if(typeof ki!=='undefined')ki.used(j.usage,Array.isArray(content)&&content.some(b=>b.type==='image'));
   return(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
 }
 function ownAi(){
@@ -1657,6 +1658,7 @@ function ownAi(){
   }};
   for(const id of ['aiTools','tabBtn'])$(id).hidden=!key;$('bridge').hidden=!!key;
   $('keyDel').disabled=!key;$('keyMsg').textContent=key?'KI ist eingeschaltet.':'Ohne Schlüssel nutzt du kostenlos den Weg über die Claude-App.';
+  if(typeof ki!=='undefined')ki.toggle();
 }
 if(!window.claude?.use){
   $('keyBox').hidden=false;ownAi();
@@ -1708,7 +1710,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-1400';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-1430';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1725,5 +1727,6 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 </script>
 <script src="extras.js?v=2026-12-29-1330"></script>
 <script src="avocado.js?v=2026-12-29-1330"></script>
+<script src="ki.js?v=2026-12-29-1430"></script>
 </body>
 </html>
