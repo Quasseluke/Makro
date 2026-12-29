@@ -174,6 +174,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 .wplot{display:block;margin-top:6px}.wplot text{fill:var(--mut);font-size:10.5px}.whead b{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em}#trendChart .whead b{color:var(--c)}
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{flex:1;border:0;background:none;padding:8px 2px;font-size:.85rem;color:var(--mut)}.seg button.on{background:var(--ac);color:#fff}
 .card>h2:first-child{margin-top:4px}
+#remBox{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}#remMsg{margin:8px 0 0}#remMsg:empty{display:none}
 </style>
 </head>
 <body>
@@ -209,6 +210,9 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 <div class="g"><button class="p" id="sSave">Hinzufügen</button><button type="button" id="sCancel">Schließen</button></div>
 </form>
 <button type="button" id="sNew">+ Supplement hinzufügen</button>
+<div id="remBox" hidden><button type="button" id="remOn">🔔 Abends erinnern, wenn etwas fehlt</button>
+<div id="remSet" hidden><label>🔔 Erinnerung, wenn etwas fehlt<input type="time" id="remAt" value="20:00" required></label><div class="g"><button type="button" id="remTest">Testen</button><button type="button" id="remOff">Ausschalten</button></div></div>
+<p class="mut" id="remMsg" role="status"></p></div>
 </div>
 <div id="list"></div>
 </div>
@@ -621,7 +625,7 @@ let suppEdit=false,suppId=null;
 const suppList=()=>Object.entries(S.supps).filter(p=>p[1]).sort((a,b)=>a[1].w-b[1].w||a[0].localeCompare(b[0]));
 function supps(){
   const day=$('date').value,done=S.taken[day]||{},list=suppList(),n=list.filter(([id])=>done[id]).length;
-  $('sCount').textContent=list.length?(n===list.length?'alle genommen 🎉':`${n} von ${list.length}`):'';
+  $('sCount').textContent=list.length?(n===list.length?'alle genommen 🎉':`${n} von ${list.length}`)+(rem?' · 🔔 '+rem.at:''):'';
   $('sEdit').hidden=!list.length;$('sEdit').textContent=suppEdit?'Fertig':'Bearbeiten';
   $('sNew').hidden=!$('sForm').hidden||(list.length>0&&!suppEdit);
   $('sList').replaceChildren(...list.map(([id,x])=>{
@@ -639,13 +643,14 @@ function supps(){
       r.append(b);
     }
     return r}));
+  remShow();remSync();
 }
 function suppForm(id){
   const x=id&&S.supps[id];suppId=x?id:null;$('sForm').hidden=id===false;
   $('sName').value=x?.n||'';$('sDose').value=x?.d||'';$('sWhen').value=x?x.w:0;$('sSave').textContent=x?'Speichern':'Hinzufügen';
   supps();if(id!==false)$('sName').focus();
 }
-$('sEdit').onclick=()=>{suppEdit=!suppEdit;suppForm(false)};
+$('sEdit').onclick=()=>{suppEdit=!suppEdit;if(!suppEdit)remSay('');suppForm(false)};
 $('sNew').onclick=()=>suppForm(null);
 $('sCancel').onclick=()=>suppForm(false);
 $('sForm').onsubmit=ev=>{
@@ -653,6 +658,63 @@ $('sForm').onsubmit=ev=>{
   const id=suppId||'s'+Date.now().toString(36);S.supps[id]={n,d:$('sDose').value.trim(),w:+$('sWhen').value};save('supps',id);
   suppId?suppForm(false):suppForm(null);
 };
+/* Erinnerung per Push: Der Server (repup-push) kennt nur Uhrzeit und ob heute alles abgehakt ist, keine Namen. */
+const PUSH_URL='https://repup-push.muddy-resonance-eae2.workers.dev';
+let rem=null,remSent='',remBody='',remBusy=Promise.resolve();try{rem=JSON.parse(localStorage.getItem('kal_push')||'null')}catch(_){}
+const remSay=t=>$('remMsg').textContent=t;
+const remCan=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const remStore=()=>{try{rem?localStorage.setItem('kal_push',JSON.stringify(rem)):localStorage.removeItem('kal_push')}catch(_){}};
+async function remPost(path,body){
+  const r=await fetch(PUSH_URL+path,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('Server '+r.status);
+}
+async function remSubscribe(){
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){
+    const k=(await (await fetch(PUSH_URL+'/key')).text()).trim(),key=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  }
+  return sub.endpoint;
+}
+/* Stand an Gerät und Server melden; Fehler werden beim nächsten Öffnen wiederholt */
+function remSync(){
+  if(!rem)return;
+  remBusy=remBusy.then(async()=>{
+    if(!rem)return;
+    const day=today(),t=S.taken[day]||{},list=suppList().map(([id,x])=>({n:x.n,done:!!t[id]}));
+    const [h,m]=rem.at.split(':').map(Number),body={endpoint:rem.endpoint,min:h*60+m,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Vienna',done:list.every(x=>x.done)?day:null};
+    const sig=JSON.stringify([body,list]);if(sig===remSent)return;
+    try{await (await caches.open('kal-state')).put('supps',new Response(JSON.stringify({day,list})))}catch(_){}
+    try{const bs=JSON.stringify([body,!list.length]);if(bs!==remBody)await remPost(list.length?'/daily':'/daily/off',body);remBody=bs;remSent=sig;if(/nicht erreichbar/.test($('remMsg').textContent))remSay('')}
+    catch(_){remSay('Der Erinnerungs-Server ist gerade nicht erreichbar. Beim nächsten Öffnen wird es nochmal versucht.')}
+  });
+}
+function remShow(){
+  const n=suppList().length;$('remBox').hidden=!n||!!window.claude?.use||(!!rem&&!suppEdit&&!$('remMsg').textContent);
+  $('remOn').hidden=!!rem;$('remSet').hidden=!rem||!suppEdit;if(rem&&document.activeElement!==$('remAt'))$('remAt').value=rem.at;
+}
+$('remOn').onclick=async()=>{
+  if(!remCan())return remSay('Das geht am iPhone nur, wenn du die App über das Symbol am Home-Bildschirm öffnest (ab iOS 16.4).');
+  $('remOn').disabled=true;remSay('Wird eingeschaltet …');
+  try{
+    if(await Notification.requestPermission()!=='granted')return remSay('Mitteilungen sind nicht erlaubt. Schalte sie am iPhone unter Einstellungen → Mitteilungen → Makro ein.');
+    rem={at:'20:00',endpoint:await remSubscribe()};remStore();remSent=remBody='';remSay('');remSync();await remBusy;
+    if(remSent)remSay('Eingeschaltet. Um 20:00 Uhr kommt eine Mitteilung, falls etwas offen ist. Uhrzeit ändern und testen: oben auf „Bearbeiten“.');
+  }catch(e){remSay('Hat nicht geklappt: '+(e?.message||e))}
+  finally{$('remOn').disabled=false;supps()}
+};
+$('remAt').onchange=()=>{const v=$('remAt').value;if(!rem||!/^\d\d:\d\d$/.test(v))return;rem.at=v;remStore();remSay('Erinnerung um '+v+' Uhr.');supps()};
+$('remTest').onclick=async()=>{try{await remPost('/schedule',{endpoint:rem.endpoint,seconds:10});remSay('In 10 Sekunden kommt eine Test-Mitteilung. Sperr jetzt am besten dein Handy.')}catch(_){remSay('Der Erinnerungs-Server ist gerade nicht erreichbar.')}};
+$('remOff').onclick=async()=>{const endpoint=rem.endpoint;rem=null;remSent=remBody='';remStore();remSay('Ausgeschaltet.');supps();try{await remBusy;await remPost('/daily/off',{endpoint})}catch(_){}
+  try{await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe()}catch(_){}};
+/* Beim Öffnen prüfen, ob die Anmeldung noch gilt */
+async function remCheck(){
+  if(!rem||!remCan()||document.hidden)return;
+  try{if(Notification.permission==='granted'){const e=await remSubscribe();if(rem&&e!==rem.endpoint){rem.endpoint=e;remStore();remSent=remBody=''}}}catch(_){}
+  remSync();
+}
+document.addEventListener('visibilitychange',remCheck);window.addEventListener('online',remCheck);
 /* Wasser: Ziel etwa 35 ml je kg, zwischen 1,5 und 3,5 Litern */
 /* Getränke aus dem Tagebuch zählen mit: alkoholfrei und höchstens 100 kcal je 100 ml (also kein Pulver) */
 const DRINK=/wasser(?!melone)|sprudel|cola|fanta|sprite|limo|schorle|saft|eistee|\btee\b|kaffee|cappuccino|latte macchiato|espresso|milch(?!schoko|reis)|kakao|smoothie|shake|drink|getränk|energy|red ?bull|brühe/i;
@@ -1406,7 +1468,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-28-2234';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-0844';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1418,7 +1480,7 @@ async function checkUpdate(){
   }catch(_){}
 }
 document.addEventListener('visibilitychange',checkUpdate);setInterval(checkUpdate,300000);
-S.profile?show('today'):start();connect();checkUpdate();
+S.profile?show('today'):start();connect();checkUpdate();remCheck();
 </script>
 </body>
 </html>
