@@ -602,7 +602,9 @@ const exList=()=>[...EX,...all('ex')];
 const ex=id=>exList().find(e=>e.id===id)||{id,n:'Gelöschte Übung',m:'Sonstiges',tips:[]};
 function put(o){items[o.id]=o;pending[o.id]=1;persist();flush()}
 function del(id){delete items[id];pending[id]=0;persist();flush()}
-function persist(){ls.set('items',items);ls.set('pending',pending)}
+/* Namen und Muskelgruppen der Vorlagen-Übungen für die Karte auf der Startseite */
+function shareNames(){const o={};for(const t of all('tpl'))for(const e of t.ex||[]){const d=ex(e.id);o[e.id]=[d.n,d.m]}ls.set('names',o)}
+function persist(){shareNames();ls.set('items',items);ls.set('pending',pending)}
 let flushing=false;
 async function flush(){if(!col||flushing)return;flushing=true;
  try{for(const id of Object.keys(pending)){const v=pending[id],o=items[id];
@@ -806,7 +808,8 @@ let trainView='train';const scrolls={};
 window.goView=v=>{if(v==='train')v=view==='prog'?trainView:view;if(v===view)return;scrolls[view]=scrollY;if(view!=='prog')trainView=view;view=v;filter='';mus='';render();scrollTo(0,scrolls[v]||0)};
 window.homeView=()=>{if(view!=='train'){view='train';filter='';mus='';render()}scrollTo({top:0,behavior:'smooth'})};
 window.startTpl=id=>{view='train';render();scrollTo(0,0);if(!active&&!draft)app.querySelector(`[data-a="start"][data-v="${id}"]`)?.click()};
-window.reloadItems=()=>{const n=ls.get('items',null);if(!n||JSON.stringify(n)===JSON.stringify(items))return;items=n;if(!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))render()};
+shareNames();
+window.reloadItems=()=>{const n=ls.get('items',null);if(!n||JSON.stringify(n)===JSON.stringify(items))return;items=n;shareNames();if(!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))render()};
 if(EMB)new MutationObserver(()=>parent.document.body.classList.toggle('dlg',dlg.open)).observe(dlg,{attributes:true,attributeFilter:['open']});
 function render(){
  document.body.classList.toggle('training',view==='train'&&!!active&&!draft);
