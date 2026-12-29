@@ -180,7 +180,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 </style>
 </head>
 <body>
-<script src="gemeinsam.js?v=2026-12-29-0905"></script>
+<script src="gemeinsam.js?v=2026-12-29-0906"></script>
 <main>
 <div id="wizard" hidden></div>
 
@@ -1495,7 +1495,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-0905';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-0906';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{

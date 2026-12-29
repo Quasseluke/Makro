@@ -30,7 +30,7 @@
           ci = true;
           if (v == null) for (const o of R[d]) { delete o.kg; if (Object.keys(o).length <= 3) delete I[o.id] }
           else if (R[d]) R[d][0].kg = v;
-          else I['bm' + d] = { id: 'bm' + d, type: 'body', date: new Date(d + 'T12:00').getTime(), kg: v };
+          else I['bm' + d] = { id: 'bm' + d, type: 'body', date: Math.min(Date.now(), new Date(d + 'T12:00').getTime()), kg: v };
         }
       }
       if (v != null) now[d] = v;
