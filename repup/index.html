@@ -605,8 +605,8 @@ const exList=()=>[...EX,...all('ex')];
 const ex=id=>exList().find(e=>e.id===id)||{id,n:'Gelöschte Übung',m:'Sonstiges',tips:[]};
 function put(o){items[o.id]=o;pending[o.id]=1;persist();flush()}
 function del(id){delete items[id];pending[id]=0;persist();flush()}
-/* Namen und Muskelgruppen der Vorlagen-Übungen für die Karte auf der Startseite */
-function shareNames(){const o={};for(const t of all('tpl'))for(const e of t.ex||[]){const d=ex(e.id);o[e.id]=[d.n,d.m]}ls.set('names',o)}
+/* Name, Muskelgruppe und „nach Zeit“ der benutzten Übungen für Startseite und Wochenrückblick */
+function shareNames(){const o={},L=new Map(exList().map(e=>[e.id,e]));for(const t of [...all('tpl'),...all('workout')])for(const e of t.ex||[]){const d=L.get(e.id);if(d)o[e.id]=[d.n,d.m,d.time?1:0]}ls.set('names',o)}
 function persist(){shareNames();ls.set('items',items);ls.set('pending',pending)}
 let flushing=false;
 async function flush(){if(!col||flushing)return;flushing=true;
@@ -804,7 +804,7 @@ const saveActive=()=>ls.set('active',active);
 /* In der gemeinsamen App: Überschrift und Unterseiten statt eigener Menüleiste */
 const EMB=document.documentElement.classList.contains('embed');
 const segTop=l=>`<div class="seg top" role="group">${l.map(([a,v,n,on])=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}" aria-pressed="${!!on}">${n}</button>`).join('')}</div>`;
-const headTop=()=>view==='prog'?'<h1>Fortschritt</h1>'+segTop([['shell','trend','Essen & Gewicht'],['tab','prog','Training',1]])
+const headTop=()=>view==='prog'?'<h1>Fortschritt</h1>'+segTop([['shell','trend','Essen & Gewicht'],['tab','prog','Training',1]])+'<button class="w" style="margin:0 0 14px" data-a="review">🗓 Wochenrückblick ansehen</button>'
  :(active&&view==='train'?'':'<h1>Training</h1>')+segTop([['train',active?'Läuft':'Workout'],['ex','Übungen'],['hist','Verlauf']].map(([k,n])=>['tab',k,n,view===k]));
 let trainView='train';const scrolls={};
 /* Von der Hülle aufgerufen */
@@ -1080,6 +1080,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
  if(a==='tab'){view=v;filter='';mus='';render();scrollTo(0,0)}
  else if(a==='shell')parent.show(v);
  else if(a==='week')parent.planOpen();
+ else if(a==='review')parent.weekReview();
  else if(a==='today'){const x=app.querySelector('.plan .seg').scrollLeft;parent.gymChoose(v);render();const q=app.querySelector('.plan .seg');if(q)q.scrollLeft=x}
  else if(a==='fx'){fx=!fx;ls.set('fx',fx);decorate();render()}
  else if(a==='close')dlg.close();
