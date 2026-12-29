@@ -13,11 +13,11 @@ header .logo svg.hd{width:100%;height:100%;border-radius:inherit}
 
   /* ================= Stimmung ================= */
   function mood() {
-    const d = today(), h = new Date().getHours() + new Date().getMinutes() / 60, g = gymDay(d), ml = waterTotal(d), W = waterGoal(), e = good.e(d), w = ml >= W, did = g.done.length > 0;
+    const d = today(), h = new Date().getHours() + new Date().getMinutes() / 60, g = gymDay(d), ml = waterTotal(d), W = waterGoal(), e = good.e(d), noW = typeof heute !== 'undefined' && heute.hidden('water'), w = noW || ml >= W, did = g.done.length > 0;
     if (g.act) return ['proud', 'Los gehts, du schaffst das! 💪'];
     if (e && w && (did || g.rest || !g.want)) return ['happy', 'Was für ein Tag! Alles geschafft 🎉'];
     if (h >= 22 || h < 5) return ['sleepy', 'Ich bin müde. Schlaf gut, Muskeln wachsen nachts 😴'];
-    if (h >= 10 && ml < W * (Math.min(1, (h - 8) / 13) - .2)) return ['thirsty', `Ich hab Durst! Bis zum Ziel fehlen ${de((W - ml) / 1000, 1)} l 💧`];
+    if (!noW && h >= 10 && ml < W * (Math.min(1, (h - 8) / 13) - .2)) return ['thirsty', `Ich hab Durst! Bis zum Ziel fehlen ${de((W - ml) / 1000, 1)} l 💧`];
     if (h >= 12.5 && !good.f(d)) return ['hungry', 'Mein Bauch knurrt. Was gab es heute schon?'];
     if (did) return ['proud', e ? 'Training und Eiweiß geschafft, stark!' : 'Starkes Training! Jetzt noch genug Eiweiß.'];
     if (e) return ['happy', 'Eiweißziel geschafft 💪'];

@@ -127,7 +127,7 @@ Pommes;s;359;5;47;16;3.8*;3.8*;;;v;150` }
 <p class="mut">Preise und Nährwerte sind ungefähr (Dezember 2026). Preise unterscheiden sich je Filiale, * ist von uns geschätzt. Dips und Dressing kommen extra dazu, meist 20 bis 140 kcal. Bei Allergien frag vor Ort nach.</p></div>`;
   document.body.append(box);
   const save_ = () => store('kal_uw', set); let more = 6;
-  const left = () => { const p = S.profile && calculate(S.profile); return p?.goal ? Math.round(p.goal - (S.days[today()] || []).reduce((a, x) => a + x.k, 0)) : null };
+  const left = () => { const p = S.profile && calculate(S.profile); return p?.goal ? Math.round(p.goal - ((d => d > today() ? S.vor[d] : S.days[today()])($('date').value) || []).reduce((a, x) => a + x.k, 0)) : null };
   function draw() {
     for (const [id, a, v] of [['uwL', 'l', set.land], ['uwS', 's', set.sort]]) $(id).querySelectorAll('button').forEach(b => { const o = b.dataset[a] === v; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o) });
     $('uwD').value = set.drink; $('uwV').setAttribute('aria-pressed', !!set.veg); if (document.activeElement !== $('uwM')) $('uwM').value = set.max;
@@ -146,7 +146,7 @@ Pommes;s;359;5;47;16;3.8*;3.8*;;;v;150` }
     const b = btn('Eintragen', () => log(q, dr)); b.style.marginTop = '8px'; c.append(b); return c;
   }
   function log(q, dr) {
-    const d = today(), m = mealNow(), L = S.days[d] = S.days[d] || [], R = x => Math.round(x * 10) / 10;
+    const d = $('date').value > today() ? $('date').value : today(), m = mealNow(), L = S.days[d] = S.days[d] || [], R = x => Math.round(x * 10) / 10;
     for (const x of q.items) L.push({ n: `${x.n} (${DB[q.c].n})`, a: x.g, k: x.k, e: R(x.e), c: R(x.kh), f: R(x.f), m });
     if (DR[dr]) L.push({ n: dr === 'zero' ? 'Cola Zero' : 'Cola', a: 400, u: 'ml', k: DR[dr].k, e: 0, c: DR[dr].kh, f: 0, m });
     save('days', d); $('date').value = d; box.hidden = true; show('today');

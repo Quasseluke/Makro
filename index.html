@@ -388,7 +388,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:NaN};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-let S={plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
+let S={home:{},vor:{},plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
@@ -496,6 +496,8 @@ const blsReady=fetch('bls.csv').then(r=>r.ok?r.text():'').then(t=>{BLS=t.trim().
 /* Barcodes aus der Anleitung des Nutzers, Werte pro 100 g (nicht gegen die Packung geprüft) */
 const SEED={'5900951311321':{n:'Mars Riegel',k:443,e:4.51,c:70,f:16,z:62,por:51,u:'g'},'5900951311505':{n:'Snickers Riegel',k:489,e:8.6,c:60,f:23,z:51,por:50,u:'g'}};
 async function save(part,key){
+  /* Einträge für künftige Tage sind nur geplant, siehe heute.js */
+  if(part==='days'&&key>today()){const l=S.days[key];if(l){S.vor[key]=[...(S.vor[key]||[]),...l];delete S.days[key]}if(!S.vor[key]?.length)delete S.vor[key];part='vor'}
   try{localStorage.setItem('kal',JSON.stringify(S))}catch(_){}
   if(!ref)return;
   const clone=x=>JSON.parse(JSON.stringify(x??null));
@@ -542,7 +544,7 @@ function show(v){
   render();window.scrollTo(0,0);
   if(v!=='wizard'){const n=$('v-'+v);n.classList.remove('enter');void n.offsetWidth;n.classList.add('enter');clearTimeout(n.t);n.t=setTimeout(()=>n.classList.remove('enter'),1800)}
 }
-$('nav').onclick=ev=>{const v=ev.target.closest('[data-v]')?.dataset.v;if(v)show(v==='trend'&&tab!=='trend'&&tab!=='prog'?progTab:v)};
+$('nav').onclick=ev=>{const v=ev.target.closest('[data-v]')?.dataset.v;if(v==='today')$('date').value=today();if(v)show(v==='trend'&&tab!=='trend'&&tab!=='prog'?progTab:v)};
 $('toProg').onclick=()=>show('prog');$('sGym').onclick=()=>show('train');
 /* Läuft ein Workout, bleibt es mit der Pausenzeit in jedem Bereich sichtbar */
 function mini(){
@@ -792,15 +794,15 @@ function count(to){
   raf=requestAnimationFrame(tick);
 }
 function render(){
-  adapt();const day=$('date').value,items=S.days[day]||[],plan=S.profile?calculate(S.profile):null;if(plan)S.goal=plan.goal;
+  adapt();const day=$('date').value,fut=day>today(),items=(fut?S.vor:S.days)[day]||[],plan=S.profile?calculate(S.profile):null;if(plan)S.goal=plan.goal;
   const t=items.reduce((a,x)=>({k:a.k+x.k,e:a.e+x.e,c:a.c+x.c,f:a.f+x.f}),{k:0,e:0,c:0,f:0});
   const left=S.goal?Math.round(S.goal-t.k):null;
   count(S.goal?Math.abs(left):Math.round(t.k));
-  $('lab').textContent=S.goal?(left>=0?'Noch übrig':'Über dem Ziel'):'Gegessen';
-  $('sub').textContent=S.goal?`${Math.round(t.k).toLocaleString('de-DE')} von ${S.goal.toLocaleString('de-DE')} gegessen`:'Kein Tagesziel';
+  $('lab').textContent=S.goal?(left>=0?(fut?'Noch frei':'Noch übrig'):'Über dem Ziel'):fut?'Geplant':'Gegessen';
+  $('sub').textContent=S.goal?`${Math.round(t.k).toLocaleString('de-DE')} von ${S.goal.toLocaleString('de-DE')} ${fut?'geplant':'gegessen'}`:'Kein Tagesziel';
   $('pct').textContent=S.goal?Math.round(t.k/S.goal*100)+' %':'–';
   $('dayTxt').textContent=new Date(day).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
-  $('dayH').textContent=day===today()?'Heute':day===daysAgo(1)?'Gestern':'Tagebuch';
+  $('dayH').textContent=day===today()?'Heute':day===daysAgo(1)?'Gestern':day===daysAgo(-1)?'Morgen':fut?'Plan':'Tagebuch';
   $('arc').setAttribute('stroke-dasharray',(S.goal?Math.min(100,t.k/S.goal*100):0)+' 100');
   $('arc').style.opacity=t.k?1:0;
   $('macros').replaceChildren(...[['e','Eiweiß','--p'],['c','Kohlenh.','--c'],['f','Fett','--f']].map(([x,n,col])=>{
@@ -811,21 +813,21 @@ function render(){
   $('list').replaceChildren(...(items.length?[...MEALS,undefined].flatMap(m=>{const g=items.map((x,i)=>[x,i]).filter(([x])=>x.m===m);return g.length?[mealHead(m,g.map(y=>y[0])),...g.map(([x,i])=>{
     const r=el('div',null,'row'),d=el('button'),b=el('button','✕');
     d.className='info';d.type='button';d.onclick=()=>{current={x,day};detail(x)};d.append(el('div',x.n),el('div',`${x.a} ${x.u||'g'} · ${Math.round(x.k)} kcal · E ${Math.round(x.e)} · K ${Math.round(x.c)} · F ${Math.round(x.f)}`,'mut'));
-    b.setAttribute('aria-label',x.n+' löschen');b.onclick=()=>{items.splice(i,1);save('days',day);render()};r.append(el('span',emoji(x.n),'ico'),d,b);return r})]:[]}):[el('p','Noch nichts eingetragen.','mut')]));
+    b.setAttribute('aria-label',x.n+' löschen');b.onclick=()=>{items.splice(i,1);save('days',day);render()};r.append(el('span',emoji(x.n),'ico'),d,b);return r})]:[]}):[el('p',fut?'Noch nichts geplant. Tipp unten auf +, um etwas hinzuzufügen.':'Noch nichts eingetragen.','mut')]));
   if(plan){$('ownBox').hidden=$('macBox').hidden=plan.goal==null;macFill();const box=$('plan');box.replaceChildren(el('h1',plan.goal?plan.goal+' kcal pro Tag':'Kein Kalorienziel'));
     if(plan.goal)box.append(el('p',`Eiweiß ${plan.e} g · Kohlenhydrate ${plan.c} g · Fett ${plan.f} g`),el('p',(k=>{const a=Math.round(400*plan.e/k),b=Math.round(900*plan.f/k);return`${a} % · ${100-a-b} % · ${b} % deiner Kalorien`})(4*plan.e+4*plan.c+9*plan.f||1),'mut'));
     plan.notes.forEach(n=>box.append(el('p',n,'mut')))}
   copyBox();chart();quick();weekly();streak();redrawAll();
 }
 /* Level, Hinweise und Produkte aus extras.js, sobald die Datei geladen ist */
-function redrawAll(){if(typeof extras!=='undefined')try{extras.draw()}catch(e){console.warn(e)}}
+function redrawAll(){if(typeof extras!=='undefined')try{extras.draw()}catch(e){console.warn(e)}if(typeof heute!=='undefined')try{heute.draw()}catch(e){console.warn(e)}}
 const EMOJI=[[/apfelsaft|saft|cola|getränk|drink/i,'🥤'],[/apfel/i,'🍎'],[/banane/i,'🍌'],[/orange/i,'🍊'],[/beere/i,'🍓'],[/traube/i,'🍇'],[/tomate/i,'🍅'],[/gurke/i,'🥒'],[/karotte/i,'🥕'],[/paprika/i,'🫑'],[/brokkoli/i,'🥦'],[/pommes/i,'🍟'],[/kartoffel/i,'🥔'],[/reis/i,'🍚'],[/nudel|pasta|spaghetti/i,'🍝'],[/hafer|müsli/i,'🥣'],[/brot|brötchen|toast/i,'🍞'],[/hähnchen|huhn|pute/i,'🍗'],[/rind|schwein|fleisch|steak|schnitzel/i,'🥩'],[/lachs|thunfisch|fisch/i,'🐟'],[/schoko|nutella/i,'🍫'],[/eis\b/i,'🍨'],[/^ei$|eier/i,'🥚'],[/milch|joghurt|quark|skyr/i,'🥛'],[/käse|gouda|mozzarella/i,'🧀'],[/pizza/i,'🍕'],[/döner|wrap/i,'🌯'],[/burger/i,'🍔'],[/chips/i,'🍿'],[/nuss|mandel/i,'🥜'],[/honig|zucker/i,'🍯']];
 const emoji=n=>EMOJI.find(([r])=>r.test(n))?.[1]||'🍽️';
 function week(){
-  const sel=dayNo($('date').value),last=sel<dayNo(today())-6?sel+3:dayNo(today());
+  const sel=dayNo($('date').value),T=dayNo(today()),last=sel<=T-5?Math.min(T+1,sel+3):sel>T?Math.min(T+7,sel+1):T+1;
   $('week').replaceChildren(...Array.from({length:7},(_,i)=>{
     const d=new Date((last-6+i)*864e5),iso=d.toISOString().slice(0,10),b=el('button',d.toLocaleDateString('de-DE',{weekday:'short',timeZone:'UTC'}));
-    b.append(el('b',d.getUTCDate()));if((S.days[iso]||[]).length)b.className='hit';b.setAttribute('aria-pressed',iso===$('date').value);b.setAttribute('aria-label',d.toLocaleDateString('de-DE',{timeZone:'UTC'}));
+    b.append(el('b',d.getUTCDate()));if(((iso>today()?S.vor:S.days)[iso]||[]).length)b.className='hit';if(iso>today())b.classList.add('fut');b.setAttribute('aria-pressed',iso===$('date').value);b.setAttribute('aria-label',d.toLocaleDateString('de-DE',{timeZone:'UTC'}));
     b.onclick=()=>{$('date').value=iso;render()};return b}));
 }
 /* Supplemente: eigene Liste, pro Tag abhaken */
@@ -999,11 +1001,11 @@ function copyBox(){
   box.hidden=!from&&!copied;box.replaceChildren();
   if(copied&&copied.day===day){
     const r=el('div',null,'row'),u=el('button','Rückgängig','undo');u.type='button';
-    u.onclick=()=>{S.days[day]=(S.days[day]||[]).filter(x=>!copied.items.includes(x));copied=null;save('days',day);render()};
+    u.onclick=()=>{const B=day>today()?S.vor:S.days;B[day]=(B[day]||[]).filter(x=>!copied.items.includes(x));copied=null;save('days',day);render()};
     r.append(el('div',`✓ ${copied.items.length} ${copied.items.length===1?'Eintrag':'Einträge'} übernommen`),u);box.append(r);
   }
   if(!from)return;
-  const src=S.days[from],gap=n0-dayNo(from),name=gap===1?(day===today()?'gestern':'dem Vortag'):new Date(from).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+  const src=S.days[from],gap=n0-dayNo(from),name=from===today()?'heute':gap===1?(day===today()?'gestern':'dem Vortag'):new Date(from).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
   const b=el('button',`📋 Von ${name} kopieren ${copyOpen?'▴':'▾'}`);b.type='button';b.setAttribute('aria-expanded',copyOpen);b.onclick=()=>{copyOpen=!copyOpen;copyBox()};box.append(b);
   if(!copyOpen)return;
   const take=list=>{
@@ -1144,7 +1146,8 @@ function chart(){
 let extra={};
 const say=t=>$('msg').textContent=t;
 const MEALS=['Frühstück','Mittagessen','Abendessen','Snack'];
-const mealNow=()=>{const h=new Date().getHours();return MEALS[h<11?0:h<15?1:h>=17&&h<22?2:3]};
+let planMeal='Frühstück';
+const mealNow=()=>{if($('date').value>today())return planMeal;const h=new Date().getHours();return MEALS[h<11?0:h<15?1:h>=17&&h<22?2:3]};
 const unitOf=x=>x.u||(DRINK.test(x.n||'')&&!NODRINK.test(x.n||'')&&!(x.k/(x.a||100)>1)?'ml':'g');
 function pick(p,barcode=''){$('unit').value=unitOf(p);
   $('tabMsg').textContent='';$('tabText').value='';unitChosen=!!p.u;$('forCode').hidden=!barcode;$('forCode').textContent='Barcode '+barcode;$('meal_').value=mealNow();
@@ -1671,7 +1674,7 @@ if(!window.claude?.use){
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
 /* Sicherung: alles außer dem KI-Schlüssel. Laden ergänzt und überschreibt Gleiches, löscht aber nichts. */
-const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal'],bkSay=t=>$('bkMsg').textContent=t;
+const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal','home','vor'],bkSay=t=>$('bkMsg').textContent=t;
 const backup=()=>JSON.stringify({app:'makro',v:1,date:today(),data:Object.fromEntries([...PARTS,'profile','goal'].map(k=>[k,S[k]])),training:{items:Object.values(wo('items',{})),rest:wo('rest',90),step:wo('step',5)}});
 /* Workouts aus einer Sicherung ergänzen, auch aus alten RepUp-Sicherungen */
 const woList=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id)&&['workout','tpl','ex','body','seed','cfg','goal'].includes(x.type)):[];
@@ -1695,7 +1698,7 @@ async function bkRead(t){
   const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
   const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
     products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
-    supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=90,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
+    supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=90,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
     recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
   for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
   if(obj(d.profile)&&['age','h','kg','steps'].every(k=>fin(d.profile[k]))){S.profile=d.profile;await save('profile')}
@@ -1710,7 +1713,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-1500';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-1530';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1726,8 +1729,9 @@ S.profile?show(window.startTab||'today'):start();connect();checkUpdate();remChec
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);setTimeout(loadRep,1200);
 </script>
 <script src="extras.js?v=2026-12-29-1330"></script>
-<script src="avocado.js?v=2026-12-29-1330"></script>
-<script src="ki.js?v=2026-12-29-1430"></script>
-<script src="unterwegs.js?v=2026-12-29-1500"></script>
+<script src="avocado.js?v=2026-12-29-1530"></script>
+<script src="heute.js?v=2026-12-29-1530"></script>
+<script src="ki.js?v=2026-12-29-1530"></script>
+<script src="unterwegs.js?v=2026-12-29-1530"></script>
 </body>
 </html>
