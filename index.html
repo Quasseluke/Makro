@@ -386,7 +386,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:NaN};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-let S={plan:{},move:{},xp:{},avo:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
+let S={plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
@@ -564,7 +564,7 @@ let skyNo=0;
 function gymArt(pose,still){
   const sky='gSky'+ ++skyNo; /* eigene ID je Bild, sonst fehlt der Verlauf, wenn das erste Bild ausgeblendet ist */
   const O=typeof extras==='undefined'?{}:extras.look();
-  const [s1,s2,m1,m2]={push:['#ffb072','#8a3a5c','#7a3557','#4b2340'],pull:['#7fb2ff','#2b3f8f','#33498f','#1e2b5c'],legs:['#8fe0b4','#1f6b62','#2a7568','#17463f'],curl:['#d3a6ff','#5a3a96','#59408f','#35265c'],rest:['#6a78cf','#161c46','#29306b','#191f4a']}[pose];
+  const [s1,s2,m1,m2]={push:['#ffb072','#8a3a5c','#7a3557','#4b2340'],pull:['#7fb2ff','#2b3f8f','#33498f','#1e2b5c'],legs:['#8fe0b4','#1f6b62','#2a7568','#17463f'],curl:['#d3a6ff','#5a3a96','#59408f','#35265c'],rest:['#6a78cf','#161c46','#29306b','#191f4a']}[pose]||[];
   const mon=new Date().getMonth(),snow=mon===11||mon<2,ground=snow?'#e4eeff':'#2f4a35',move=!still&&!calm.matches;
   const bg=`<svg class="bgs" viewBox="0 0 360 212" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><defs><linearGradient id="${sky}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s2}"/><stop offset="1" stop-color="${s1}"/></linearGradient></defs><path fill="url(#${sky})" d="M0 0H360V212H0z"/><circle cx="122" cy="96" r="34" fill="#fff" opacity=".28"/><circle cx="122" cy="96" r="23" fill="#fff" opacity=".5"/><path fill="${m1}" d="M-10 172 48 92 84 134 142 70 214 150 262 104 370 182V212H-10z"/>${snow?'<path fill="#fff" opacity=".85" d="M48 92 63 110 54 107 47 114 40 107 34 111zM142 70 161 91 150 89 142 97 134 89 123 91zM262 104 281 118 270 117 262 123 254 116 247 118z"/>':''}<path fill="${m2}" d="M-10 184 60 142 128 176 206 136 290 178 370 150V212H-10z"/><path fill="${ground}" d="M-10 190Q80 174 180 186T370 184V212H-10z"/></svg>`;
   const an=(attr,from,to)=>move?`<animate attributeName="${attr}" values="${from};${to};${from}" dur="2.6s" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .3 1;.45 0 .3 1" repeatCount="indefinite"/>`:'';
@@ -574,8 +574,10 @@ function gymArt(pose,still){
   const plate=(x,y,h,w=7)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="3" fill="${O.plate||'#20242c'}" stroke="${O.edge||'#5b8cff'}" stroke-width="1.500"/>`;
   const bar=y=>`<path d="M2 ${y}H138" stroke="#d5dbe6" stroke-width="4" stroke-linecap="round"/>${plate(12,y,40)}${plate(20,y,28)}${plate(128,y,40)}${plate(120,y,28)}`;
   /* Körper: oben 48, unten 144, Mitte 70 */
-  const eyes=pose==='rest'?'<path d="M438 412q24 22 48 0M538 412q24 22 48 0" fill="none" stroke="#23301b" stroke-width="14" stroke-linecap="round"/>':'<circle cx="462" cy="412" r="23" fill="#23301b"/><circle cx="562" cy="412" r="23" fill="#23301b"/><circle cx="470" cy="404" r="8" fill="#fff"/><circle cx="570" cy="404" r="8" fill="#fff"/>';
-  const body=`<g transform="translate(70 48) scale(.14) translate(-512 -160)">${O.behind||''}<path d="M512 160c-84 0-124 84-150 172-24 82-88 134-88 256 0 150 106 258 238 258s238-108 238-258c0-122-64-174-88-256-26-88-66-172-150-172z" fill="${O.skin||'#3c8230'}"/><path d="M512 206c-60 0-88 66-110 142-26 88-84 136-84 238 0 126 86 214 194 214s194-88 194-214c0-102-58-150-84-238-22-76-50-142-110-142z" fill="${O.flesh||'#d6ec86'}"/><circle cx="512" cy="655" r="98" fill="#96603a"/><circle cx="480" cy="622" r="26" fill="#c08a5c"/>${O.band===''?'':`<path d="M386 292Q512 236 638 292L652 344Q512 286 372 344z" fill="${O.band||'#5b8cff'}"/>`}${eyes}<circle cx="420" cy="462" r="20" fill="#ff9a8a" opacity=".65"/><circle cx="604" cy="462" r="20" fill="#ff9a8a" opacity=".65"/><path d="M474 462Q512 512 550 462" fill="none" stroke="#23301b" stroke-width="15" stroke-linecap="round"/>${O.front||''}</g>`;
+  const face=still&&pose!=='head'?'':O.face||'',eyes=face==='happy'&&pose!=='rest'?'<path d="M436 424q26-40 52 0M536 424q26-40 52 0" fill="none" stroke="#23301b" stroke-width="15" stroke-linecap="round"/>':pose==='rest'||face==='sleepy'?'<path d="M438 412q24 22 48 0M538 412q24 22 48 0" fill="none" stroke="#23301b" stroke-width="14" stroke-linecap="round"/>':'<circle cx="462" cy="412" r="23" fill="#23301b"/><circle cx="562" cy="412" r="23" fill="#23301b"/><circle cx="470" cy="404" r="8" fill="#fff"/><circle cx="570" cy="404" r="8" fill="#fff"/>';
+  const smile='<path d="M474 462Q512 512 550 462" fill="none" stroke="#23301b" stroke-width="15" stroke-linecap="round"/>',mouth=pose==='rest'?smile:{happy:'<path d="M462 454Q512 446 562 454 556 528 512 528T462 454z" fill="#23301b"/><path d="M484 508Q512 484 540 508 528 526 512 526T484 508z" fill="#ff7a7a"/>',proud:'<path d="M462 456Q512 450 562 456 552 510 512 510T462 456z" fill="#fff" stroke="#23301b" stroke-width="12" stroke-linejoin="round"/>',thirsty:'<path d="M476 484Q494 462 512 478T550 478" fill="none" stroke="#23301b" stroke-width="14" stroke-linecap="round"/><path d="M508 482h34v26q-17 20-34 0z" fill="#ff7a7a"/><path d="M640 330q26 40 0 56-26-16 0-56z" fill="#5ce1ff"/>',hungry:'<ellipse cx="512" cy="482" rx="19" ry="23" fill="#23301b"/>',sleepy:'<ellipse cx="512" cy="480" rx="14" ry="17" fill="#23301b"/>'}[face]||smile;
+  const body=`<g transform="translate(70 48) scale(.14) translate(-512 -160)">${O.behind||''}<path d="M512 160c-84 0-124 84-150 172-24 82-88 134-88 256 0 150 106 258 238 258s238-108 238-258c0-122-64-174-88-256-26-88-66-172-150-172z" fill="${O.skin||'#3c8230'}"/><path d="M512 206c-60 0-88 66-110 142-26 88-84 136-84 238 0 126 86 214 194 214s194-88 194-214c0-102-58-150-84-238-22-76-50-142-110-142z" fill="${O.flesh||'#d6ec86'}"/><circle cx="512" cy="655" r="98" fill="#96603a"/><circle cx="480" cy="622" r="26" fill="#c08a5c"/>${O.band===''?'':`<path d="M386 292Q512 236 638 292L652 344Q512 286 372 344z" fill="${O.band||'#5b8cff'}"/>`}${eyes}<circle cx="420" cy="462" r="20" fill="#ff9a8a" opacity=".65"/><circle cx="604" cy="462" r="20" fill="#ff9a8a" opacity=".65"/>${mouth}${O.front||''}</g>`;
+  if(pose==='head')return`<svg class="hd" viewBox="36 37 68 68" aria-hidden="true">${body}</svg>`;
   const hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="${O.hand?6.500:5.500}" fill="${O.hand||O.skin||'#3c8230'}"/>`;
   const stand=limb('M58 138V154','M58 138V154')+limb('M82 138V154','M82 138V154')+shoe(57)+shoe(83);
   const zz=(x,y,s,b)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="800" font-style="italic" fill="#fff" opacity=".9">z${move?`<animate attributeName="opacity" values="0;1;0" dur="3s" begin="${b}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="-3 6;5 -8" dur="3s" begin="${b}s" repeatCount="indefinite"/>`:''}</text>`;
@@ -795,7 +797,7 @@ function render(){
   $('lab').textContent=S.goal?(left>=0?'Noch übrig':'Über dem Ziel'):'Gegessen';
   $('sub').textContent=S.goal?`${Math.round(t.k).toLocaleString('de-DE')} von ${S.goal.toLocaleString('de-DE')} gegessen`:'Kein Tagesziel';
   $('pct').textContent=S.goal?Math.round(t.k/S.goal*100)+' %':'–';
-  $('dayTxt').textContent=new Date(day).toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+  $('dayTxt').textContent=new Date(day).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
   $('dayH').textContent=day===today()?'Heute':day===daysAgo(1)?'Gestern':'Tagebuch';
   $('arc').setAttribute('stroke-dasharray',(S.goal?Math.min(100,t.k/S.goal*100):0)+' 100');
   $('arc').style.opacity=t.k?1:0;
@@ -999,7 +1001,7 @@ function copyBox(){
     r.append(el('div',`✓ ${copied.items.length} ${copied.items.length===1?'Eintrag':'Einträge'} übernommen`),u);box.append(r);
   }
   if(!from)return;
-  const src=S.days[from],gap=n0-dayNo(from),name=gap===1?(day===today()?'gestern':'dem Vortag'):new Date(from).toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+  const src=S.days[from],gap=n0-dayNo(from),name=gap===1?(day===today()?'gestern':'dem Vortag'):new Date(from).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
   const b=el('button',`📋 Von ${name} kopieren ${copyOpen?'▴':'▾'}`);b.type='button';b.setAttribute('aria-expanded',copyOpen);b.onclick=()=>{copyOpen=!copyOpen;copyBox()};box.append(b);
   if(!copyOpen)return;
   const take=list=>{
@@ -1095,7 +1097,7 @@ let wRange=30;try{wRange=+localStorage.getItem('kal_range')||30}catch(_){}
 $('wSeg').onclick=ev=>{const r=+ev.target.dataset.r;if(!r)return;wRange=r;try{localStorage.setItem('kal_range',r)}catch(_){}chart()};
 const kgTxt=(v,d=1)=>v.toLocaleString('de-DE',{minimumFractionDigits:d===1?1:0,maximumFractionDigits:d});
 const signed=(v,d)=>(v>0?'+':v<0?'−':'±')+kgTxt(Math.abs(v),d);
-const dShort=(n,long)=>new Date(n*864e5).toLocaleDateString('de-AT',long?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'});
+const dShort=(n,long)=>new Date(n*864e5).toLocaleDateString('de-DE',long?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'});
 /* Glättung: gewichtete Gerade um jeden Tag, nahe Wiegungen zählen mehr (etwa 1 Woche in beide Richtungen) */
 function smooth(pts){
   const x=pts.map(p=>dayNo(p[0])),y=pts.map(p=>+p[1]),out=[],from=x[0],to=x.at(-1),step=Math.max(1,Math.round((to-from)/120));
@@ -1658,10 +1660,10 @@ if(!window.claude?.use){
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
 /* Sicherung: alles außer dem KI-Schlüssel. Laden ergänzt und überschreibt Gleiches, löscht aber nichts. */
-const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo'],bkSay=t=>$('bkMsg').textContent=t;
+const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal'],bkSay=t=>$('bkMsg').textContent=t;
 const backup=()=>JSON.stringify({app:'makro',v:1,date:today(),data:Object.fromEntries([...PARTS,'profile','goal'].map(k=>[k,S[k]])),training:{items:Object.values(wo('items',{})),rest:wo('rest',90),step:wo('step',5)}});
 /* Workouts aus einer Sicherung ergänzen, auch aus alten RepUp-Sicherungen */
-const woList=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id)&&['workout','tpl','ex','body','seed','cfg'].includes(x.type)):[];
+const woList=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id)&&['workout','tpl','ex','body','seed','cfg','goal'].includes(x.type)):[];
 function woMerge(t){const l=woList(t?.items);if(!l.length)return;const I=wo('items',{});for(const x of l)I[x.id]=x;
   localStorage.setItem('wo_items',JSON.stringify(I));if(t.rest>0&&t.rest<=600)localStorage.setItem('wo_rest',t.rest);if(t.step>0&&t.step<=50)localStorage.setItem('wo_step',t.step);exchange()}
 const woCount=l=>woList(l).filter(x=>x.type==='workout').length;
@@ -1682,7 +1684,7 @@ async function bkRead(t){
   const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
   const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
     products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
-    supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=90,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
+    supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=90,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
     recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
   for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
   if(obj(d.profile)&&['age','h','kg','steps'].every(k=>fin(d.profile[k]))){S.profile=d.profile;await save('profile')}
@@ -1697,7 +1699,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-1245';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-1330';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1712,6 +1714,7 @@ document.addEventListener('visibilitychange',checkUpdate);setInterval(checkUpdat
 S.profile?show(window.startTab||'today'):start();connect();checkUpdate();remCheck();
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);setTimeout(loadRep,1200);
 </script>
-<script src="extras.js?v=2026-12-29-1245"></script>
+<script src="extras.js?v=2026-12-29-1330"></script>
+<script src="avocado.js?v=2026-12-29-1330"></script>
 </body>
 </html>

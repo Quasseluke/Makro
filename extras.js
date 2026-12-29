@@ -42,7 +42,7 @@ const extras = (() => {
     if (ch) save('xp', ch);
   }
   function level() {
-    const xp = Object.values(S.xp).reduce((a, v) => a + (+v || 0), 0), l = Math.floor((1 + Math.sqrt(1 + xp / 12.5)) / 2);
+    const xp = Object.values(S.xp).reduce((a, v) => a + (+v || 0), 0) + 150 * Object.keys(S.badge).filter(k => /^c\d/.test(k)).length, l = Math.floor((1 + Math.sqrt(1 + xp / 12.5)) / 2);
     return { xp, l, from: need(l), to: need(l + 1) };
   }
   const RANK = [[20, 'Avocado-Legende'], [15, 'Goldstück'], [12, 'Eisenkern'], [10, 'Hantelkönig'], [8, 'Kraftpaket'], [6, 'Stammgast'], [4, 'Gym-Avocado'], [2, 'Durchstarter'], [1, 'Frischling']];
@@ -56,7 +56,7 @@ const extras = (() => {
   const has = id => !!S.avo[id] && OUT.find(x => x.id === id).l <= level().l;
   /* Liefert gymArt die Teile. Koordinaten wie im Körper: Mitte 512, oben 160, unten 846 */
   function look() {
-    const h = head(), o = { band: { blue: '#5b8cff', red: '#e5484d' }[h] || '', behind: '', front: '' };
+    const h = head(), o = { face: typeof avocado === 'undefined' ? '' : avocado.face(), band: { blue: '#5b8cff', red: '#e5484d' }[h] || '', behind: '', front: '' };
     if (has('cape')) o.behind = '<path d="M420 440Q250 640 196 872 340 936 512 912 684 936 828 872 774 640 604 440z" fill="#d6363b"/><path d="M420 440Q320 640 300 905M604 440Q704 640 724 905" fill="none" stroke="#a3252a" stroke-width="12"/>';
     if (has('belt')) o.front += '<path d="M292 716Q512 792 732 716L712 790Q512 866 312 790z" fill="#7a4524"/><path d="M296 730Q512 806 728 730" fill="none" stroke="#a8683c" stroke-width="7"/><rect x="466" y="752" width="92" height="66" rx="12" fill="#f2c14e"/><rect x="486" y="770" width="52" height="30" rx="6" fill="#7a4524"/>';
     if (has('medal')) o.front += '<path d="M424 500 512 598 600 500" fill="none" stroke="#e5484d" stroke-width="22" stroke-linejoin="round"/><circle cx="512" cy="630" r="52" fill="#f2c14e" stroke="#c98f1d" stroke-width="9"/><path d="M512 598l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#fff6d6"/>';
@@ -83,7 +83,7 @@ const extras = (() => {
       b.append(el('span', v.l >= o.l ? o.i : '🔒'), o.n); if (v.l < o.l) { b.append(el('small', 'ab Level ' + o.l)); b.disabled = true } b.setAttribute('aria-pressed', v.l >= o.l && (o.slot ? head() === o.id : has(o.id))); grid.append(b);
     }
     const d = el('details'), ul = el('ul'); d.append(el('summary', 'So sammelst du Punkte'));
-    for (const t of ['Workout gemacht: 50', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5']) ul.append(el('li', t));
+    for (const t of ['Workout gemacht: 50', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5', 'Monats-Challenge geschafft: 150']) ul.append(el('li', t));
     d.append(ul, 'Gezählt wird einmal pro Tag. Verlieren kannst du nichts, auch nicht an Pausentagen.');
     inn.append(grid, d); c.replaceChildren(sc, inn);
   }
@@ -138,7 +138,7 @@ const extras = (() => {
     const wat = days.map(waterTotal).filter(Boolean), kg = m => { const v = weighIns(isoOf(m)).filter(p => p[0] < isoOf(m + 7)).map(p => +p[1]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }, k1 = kg(mon), k0 = kg(mon - 7), v0 = vol(W.filter(prevW)), v1 = vol(ws);
     return { mon, n: ws.length, want, min: ws.reduce((a, w) => a + (+w.min || 0), 0), sets: ws.reduce((a, w) => a + w.ex.reduce((b, e) => b + (e.sets || []).filter(s => !s.w).length, 0), 0), vol: v1, volUp: v0 && v1 && dayNo(today()) >= mon + 6 ? Math.round((v1 / v0 - 1) * 100) : null, rec, food: food.length, kcal: avg('k'), prot: avg('e'), water: wat.length ? wat.reduce((a, b) => a + b, 0) / wat.length : 0, kg: k1, kgUp: k1 != null && k0 != null ? k1 - k0 : null, xp: days.reduce((a, d) => a + (+S.xp[d] || 0), 0), now: mon === mondayOf(dayNo(today())) };
   }
-  const range = m => `${new Date(m * 864e5).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${new Date((m + 6) * 864e5).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+  const range = m => `${new Date(m * 864e5).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${new Date((m + 6) * 864e5).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
   const volTxt = v => v >= 1000 ? [de(v / 1000, 1), 'Tonnen'] : [de(v), 'kg bewegt'];
   const verdict = d => !d.n ? (d.now ? 'Noch kein Training in dieser Woche.' : 'Eine ruhige Woche. Auch das gehört dazu.') : d.rec.length ? `${d.rec.length === 1 ? 'Ein neuer Rekord' : d.rec.length + ' neue Rekorde'}, stark!` : d.want && d.n >= d.want ? 'Alle geplanten Trainings geschafft!' : 'Du bist drangeblieben.';
   let wrMon = 0, blob = null, job = 0;
@@ -181,7 +181,7 @@ const extras = (() => {
   $('weekly').before(btn('🗓 Wochenrückblick ansehen', () => week())); $('weekly').previousSibling.style.marginBottom = '12px';
 
   /* ================= Hinweise auf „Heute“ ================= */
-  $('gym').insertAdjacentHTML('beforebegin', '<div id="notes"></div>'); let noteKey = '';
+  $('gym').insertAdjacentHTML('beforebegin', '<div id="notes"></div>'); let noteKey = ''; const noteFns = [];
   function notes() {
     const l = [], t0 = dayNo(today()), here = $('date').value === today();
     if (here && !wo('active', null)) {
@@ -189,6 +189,8 @@ const extras = (() => {
       const wd = wdN(t0), mon = wd === 6 ? t0 - 6 : wd === 0 ? t0 - 7 : null;
       if (mon != null && lsGet('kal_wr') !== String(mon)) { const d = weekData(mon); if (d.n || d.food > 1) { const seen = () => { lsSet('kal_wr', String(mon)); notes() }; l.push({ k: 'w' + mon, i: '🗓', t: 'Dein Wochenrückblick ist da.', b: [['Ausblenden', seen], ['Ansehen', () => { seen(); week(mon) }, 'p']] }) } }
     }
+    if (here) for (const f of noteFns) l.push(...f());
+    l.splice(2); /* höchstens zwei Hinweise, der Rest rückt nach */
     const key = JSON.stringify(l.map(x => x.k)); if (key === noteKey) return; noteKey = key;
     $('notes').replaceChildren(...l.map(x => { const n = el('div', null, 'note'), v = el('nav'); v.append(...x.b.map(q => btn(...q))); n.append(el('span', x.i), el('div', x.t), v); return n }));
   }
@@ -226,10 +228,10 @@ const extras = (() => {
   $('pbD').onclick = async () => { const b = $('pbD'); if (b.textContent === 'Produkt löschen') { b.textContent = 'Wirklich löschen? Nochmal tippen'; return } delete S.products[pk]; pb.hidden = true; prods(); dbInfo(); await save('products', pk) };
 
   function draw() {
-    if (!S.profile) return; xpSync(); lvb.textContent = level().l; logo.setAttribute('aria-label', `Level ${level().l}, Avocado ansehen`); logo.setAttribute('role', 'button'); logo.removeAttribute('aria-hidden');
+    if (!S.profile) return; if (typeof avocado !== 'undefined') avocado.draw(); xpSync(); lvb.textContent = level().l; logo.setAttribute('aria-label', `Level ${level().l}, Avocado ansehen`); logo.setAttribute('role', 'button'); logo.removeAttribute('aria-hidden');
     notes(); later(); if (!$('v-me').hidden) { avoCard(); prods() } setTimeout(levelUp, 700);
   }
-  return { draw, look, later, week, level, weekData, missed, moveOpen };
+  return { noteFns, draw, look, later, week, level, weekData, missed, moveOpen };
 })();
 /* Für den Trainingsteil im Rahmen */
 function weekReview(){extras.week()}

@@ -1,3 +1,4 @@
+importScripts('offline.js');
 /* Makro: zeigt die Supplement-Erinnerung an. Welche noch offen sind, steht nur auf dem Gerät (Cache "kal-state"). */
 const text = async () => {
   try {
@@ -8,8 +9,6 @@ const text = async () => {
     return 'Noch offen: ' + open.slice(0, 5).join(', ') + (open.length > 5 ? ' und ' + (open.length - 5) + ' weitere' : '');
   } catch { return 'Du hast heute noch nicht alles abgehakt.'; }
 };
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => e.waitUntil(text().then(body => self.registration.showNotification('Supplemente nicht vergessen 💊', { body, icon: 'avocado-192.png', tag: 'supps' }))));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
