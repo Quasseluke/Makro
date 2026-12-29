@@ -115,10 +115,15 @@ details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:cen
 .phg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.phg button{padding:0;border:0;overflow:hidden;background:var(--bg);border-radius:14px;font-weight:600}.phg img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}.phg span{display:block;font-size:12px;padding:5px 2px;color:var(--mut)}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp img{display:block;width:100%;aspect-ratio:3/5;object-fit:contain;background:#000;border-radius:14px;margin:8px 0 4px}.cmp select{padding:8px 4px;font-size:14px}.cmp .mut{text-align:center}
 .phb{display:block;width:100%;max-height:56vh;object-fit:contain;background:#000;border-radius:16px;margin-bottom:10px}label.btn{display:block;text-align:center;margin:0;border-radius:14px;padding:14px;font-weight:600;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 72%,#000));color:#fff;cursor:pointer}label.btn input{position:absolute;width:1px;height:1px;opacity:0;padding:0}label.btn:focus-within{outline:2px solid var(--fg);outline-offset:2px}
+/* Als Teil der gemeinsamen App: immer dunkel, Menüleiste, Schnee und Titel kommen von der Hülle (../index.html) */
+:root.embed{color-scheme:dark;--bg:#0e1013;--card:#181b20;--fg:#f2f3f5;--mut:#9aa3b2;--line:#2b3038;--acc:#5b8cff;--ok:#4ade80;--okbg:#12361f;--bad:#ff7a7a;--navh:70px}
+.embed main{max-width:440px;padding-bottom:calc(var(--navh) + 100px)}.embed #nav,.embed #season,.embed #pile{display:none!important}
+.embed #timer{bottom:calc(var(--navh) + 32px);max-width:408px}.embed h1{margin:8px 0 16px}
+.seg.top{background:var(--card);border:1px solid var(--line);margin-bottom:14px}.seg.top button{font-size:.85rem;padding:8px 2px}
 </style>
 </head>
 <body>
-<script src="../gemeinsam.js?v=2026-12-29-0906"></script>
+<script src="../gemeinsam.js?v=2026-12-29-1120"></script>
 <main id="app"></main>
 <div id="timer"><span>Pause</span><b id="tleft"></b><button id="tm">−15</button><button id="tp">+15</button><button id="ts">Weiter</button></div>
 <canvas id="pile" aria-hidden="true" hidden></canvas>
@@ -671,8 +676,10 @@ function calendar(){
  let c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span class="mut">${x}</span>`).join('')+'<span></span>'.repeat((m.getDay()+6)%7);
  for(let i=1;i<=days;i++){const s=new Date(m.getFullYear(),m.getMonth(),i).toDateString();c+=`<span class="${done.has(s)?'hit':''} ${s===now.toDateString()?'today':''}">${i}</span>`}
  return`<div class="card">${tabs}<div class="row"><button data-a="cal" data-v="-1" aria-label="Voriger Monat">‹</button><b class="g" style="text-align:center">${m.toLocaleDateString('de-AT',{month:'long',year:'numeric'})}</b><button data-a="cal" data-v="1" aria-label="Nächster Monat">›</button></div><div class="cal">${c}</div><div class="mut">🔥 ${streak()} ${streak()===1?'Woche':'Wochen'} in Folge</div></div>`}
-const BODY=[['kg','Körpergewicht (kg)'],['waist','Bauchumfang (cm)'],['chest','Brust (cm)'],['arm','Oberarm (cm)'],['leg','Oberschenkel (cm)']];
-function body(){const l=all('body').sort((a,b)=>a.date-b.date);
+const inApp=document.documentElement.classList.contains('embed');
+const BODY=[...inApp?[]:[['kg','Körpergewicht (kg)']],['waist','Bauchumfang (cm)'],['chest','Brust (cm)'],['arm','Oberarm (cm)'],['leg','Oberschenkel (cm)']];
+const measured=()=>all('body').filter(x=>!inApp||BODY.some(([k])=>x[k])).sort((a,b)=>a.date-b.date);
+function body(){const l=measured();
  return`<div class="card">${BODY.map(([k,n])=>{const d=l.filter(x=>x[k]).slice(-6).map(x=>[day(x.date),x[k]]);return d.length?`<b>${n}</b>${bars(d,'')}`:''}).join('')||'<p class="mut">Noch keine Einträge.</p>'}
  ${BODY.map(([k,n])=>`<label class="mut">${n}<input inputmode="decimal" id="b_${k}"></label>`).join('')}<button class="p w" data-a="savebody">Heute eintragen</button>${l.length?'<button class="x w" data-a="delbody">Letzten Eintrag löschen</button>':''}</div>`}
 let dl=window.claude?null:{save:({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();return Promise.resolve()}};
@@ -789,14 +796,27 @@ function muscles(){const a=monday(Date.now()),p=new Date(a);p.setDate(p.getDate(
 /* ---------- Ansichten ---------- */
 const dumbbell=(cls='',w=34)=>`<svg class="${cls}" width="${w}" viewBox="0 0 48 28" fill="currentColor" aria-hidden="true"><rect x="1" y="9" width="5" height="10" rx="2"/><rect x="7" y="3" width="8" height="22" rx="3"/><rect x="15" y="11.5" width="18" height="5"/><rect x="33" y="3" width="8" height="22" rx="3"/><rect x="42" y="9" width="5" height="10" rx="2"/></svg>`;
 const saveActive=()=>ls.set('active',active);
+/* In der gemeinsamen App: Überschrift und Unterseiten statt eigener Menüleiste */
+const EMB=document.documentElement.classList.contains('embed');
+const segTop=l=>`<div class="seg top" role="group">${l.map(([a,v,n,on])=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}" aria-pressed="${!!on}">${n}</button>`).join('')}</div>`;
+const headTop=()=>view==='prog'?'<h1>Fortschritt</h1>'+segTop([['shell','trend','Essen & Gewicht'],['tab','prog','Training',1]])
+ :(active&&view==='train'?'':'<h1>Training</h1>')+segTop([['train',active?'Läuft':'Workout'],['ex','Übungen'],['hist','Verlauf']].map(([k,n])=>['tab',k,n,view===k]));
+let trainView='train';const scrolls={};
+/* Von der Hülle aufgerufen */
+window.goView=v=>{if(v==='train')v=view==='prog'?trainView:view;if(v===view)return;scrolls[view]=scrollY;if(view!=='prog')trainView=view;view=v;filter='';mus='';render();scrollTo(0,scrolls[v]||0)};
+window.homeView=()=>{if(view!=='train'){view='train';filter='';mus='';render()}scrollTo({top:0,behavior:'smooth'})};
+window.startTpl=id=>{view='train';render();scrollTo(0,0);if(!active&&!draft)app.querySelector(`[data-a="start"][data-v="${id}"]`)?.click()};
+window.reloadItems=()=>{const n=ls.get('items',null);if(!n||JSON.stringify(n)===JSON.stringify(items))return;items=n;if(!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))render()};
+if(EMB)new MutationObserver(()=>parent.document.body.classList.toggle('dlg',dlg.open)).observe(dlg,{attributes:true,attributeFilter:['open']});
 function render(){
  document.body.classList.toggle('training',view==='train'&&!!active&&!draft);
  $('#nav').innerHTML=[['train','Training','M2.500 10v4M5.500 7h2v10h-2zM7.500 12h9M16.500 7h2v10h-2zM21.500 10v4'],['ex','Übungen','M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'],['hist','Verlauf','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],['prog','Fortschritt','M5 20v-6M12 20V4M19 20v-10']].map(([k,n,ic])=>`<button data-a="tab" data-v="${k}" class="${view===k?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg>${n}</button>`).join('');
- app.innerHTML={train:draft?vDraft:active?vActive:vStart,ex:vEx,hist:vHist,prog:vProg}[view]();if(view==='prog'&&$('#photos'))photos();status()}
+ const html={train:draft?vDraft:active?vActive:vStart,ex:vEx,hist:vHist,prog:vProg}[view]();
+ app.innerHTML=EMB&&!(draft&&view==='train')?headTop()+html.replace(/^<h1>.*?<\/h1>/,''):html;if(view==='prog'&&$('#photos'))photos();status()}
 const tpls=()=>{const d={t_pull:1,t_push:2,t_legs:3},k=t=>t.pos??d[t.id]??1e9;return all('tpl').sort((a,b)=>k(a)-k(b)||a.id.localeCompare(b.id))};
-function vStart(){const t=tpls();const mo=new Date();mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-(mo.getDay()+6)%7);const n=hist().filter(w=>w.date>=mo).length;return`<div class="mut">${new Date().toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'})}</div><div class="logo"><span style="position:relative">${dumbbell()}${new Date().getMonth()===11?'<svg viewBox="0 0 30 24" width="28" style="position:absolute;top:-12px;left:-7px;transform:rotate(-18deg)" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.500" fill="#fff"/></svg>':''}</span><h1>RepUp</h1></div>${window.moveCard?.()||''}<div class="hero">${dumbbell('wm',170)}<div class="mut">Diese Woche</div><div class="big">${n} ${n===1?'Workout':'Workouts'}</div><button class="p w" data-a="start">Leeres Workout starten</button><button class="w" data-a="newtpl">+ Workout planen</button></div><h2>Vorlagen</h2>
+function vStart(){const t=tpls();const mo=new Date();mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-(mo.getDay()+6)%7);const n=hist().filter(w=>w.date>=mo).length;return`${EMB?'':`<div class="mut">${new Date().toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'})}</div><div class="logo"><span style="position:relative">${dumbbell()}${new Date().getMonth()===11?'<svg viewBox="0 0 30 24" width="28" style="position:absolute;top:-12px;left:-7px;transform:rotate(-18deg)" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.500" fill="#fff"/></svg>':''}</span><h1>RepUp</h1></div>`}${window.moveCard?.()||''}<div class="hero">${dumbbell('wm',170)}<div class="mut">Diese Woche</div><div class="big">${n} ${n===1?'Workout':'Workouts'}</div><button class="p w" data-a="start">Leeres Workout starten</button><button class="w" data-a="newtpl">+ Workout planen</button></div><h2>Vorlagen</h2>
 ${t.map((t,i,l)=>`<div class="card"><div class="row"><b class="g">${esc(t.name)}</b>${l.length>1?`<button data-a="mvt" data-v="${i}" data-n="-1" aria-label="${esc(t.name)} nach oben" ${i?'':'disabled'}>↑</button><button data-a="mvt" data-v="${i}" data-n="1" aria-label="${esc(t.name)} nach unten" ${i<l.length-1?'':'disabled'}>↓</button>`:''}</div><div class="mut">${t.ex.map(e=>e.sets+' × '+esc(ex(e.id).n)).join('<br>')}</div><div class="row" style="margin-top:8px"><button class="p g" data-a="start" data-v="${t.id}">Starten</button><button data-a="edittpl" data-v="${t.id}">Bearbeiten</button><button class="x" data-a="del" data-v="${t.id}">Löschen</button></div></div>`).join('')||'<p class="mut">Noch keine Vorlage. Tippe auf „Workout planen“.</p>'}
-<button class="w" data-a="fx">${season().name}-Animation: ${fx?'an':'aus'}</button><p class="mut" id="st"></p>`}
+${EMB?'':`<button class="w" data-a="fx">${season().name}-Animation: ${fx?'an':'aus'}</button>`}<p class="mut" id="st"></p>`}
 const restSel=(e,i)=>`<select data-i="exrest" data-e="${i}" style="width:auto" aria-label="Pause für diese Übung">${[...new Set([30,60,90,120,150,180,240,300,e.rest||rest])].sort((a,b)=>a-b).map(x=>`<option value="${x}" ${x===(e.rest||rest)?'selected':''}>${restText(x)}</option>`).join('')}</select>`;
 const mover=(i,n)=>`<button data-a="mv" data-v="${i}" data-n="-1" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="mv" data-v="${i}" data-n="1" aria-label="Nach unten" ${i<n-1?'':'disabled'}>↓</button>`;
 function vDraft(){return`<h1>${items[draft.id]?'Vorlage bearbeiten':'Workout planen'}</h1><input id="wname" value="${esc(draft.name)}" data-i="dname" placeholder="Name, z. B. Push Day" maxlength="60" aria-label="Name der Vorlage" style="margin-bottom:12px">
@@ -838,7 +858,7 @@ function vProg(){const h=hist(),now=new Date();now.setHours(0,0,0,0);now.setDate
  const ids=[...new Set(h.flatMap(w=>w.ex.map(e=>e.id)))];
  return`<h1>Fortschritt</h1><div class="stats"><div class="card"><div class="big">${h.length}</div><div class="mut">Workouts</div></div><div class="card"><div class="big">${h.filter(w=>w.date>=now).length}</div><div class="mut">diese Woche</div></div><div class="card"><div class="big">${fmt(h.reduce((s,w)=>s+vol(w),0)/1000)}</div><div class="mut">Tonnen</div></div></div>
 <h2>Kalender</h2>${calendar()}<h2>Sätze pro Muskelgruppe</h2>${muscles()}<h2>Volumen pro Woche</h2><div class="card">${bars(weeks,'kg, Woche ab Montag')}</div><details class="fold" ${window.recOpen?'open':''} ontoggle="window.recOpen=this.open"><summary><h2>Rekorde</h2></summary>${ids.map(id=>{const r=records(id);return`<button class="card" style="width:100%;text-align:left" data-a="info" data-v="${id}"><b>${esc(ex(id).n)}</b><div class="mut">${timed(id)?r.r+' s längste Zeit':r.kg?`${fmt(r.kg)} kg max · geschätztes 1RM ${fmt(r.one)} kg`:r.r+' Wdh max'}</div></button>`}).join('')||'<p class="mut">Rekorde erscheinen nach dem ersten Workout.</p>'}</details>
-<h2>Körpergewicht und Maße</h2>${body()}<h2>Fortschrittsfotos</h2><div class="card" id="photos"><p class="mut">Lädt …</p></div><h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Aus Hevy importieren</h2><label class="mut">CSV-Datei aus Hevy wählen<input type="file" id="hevy" accept=".csv,text/csv,text/comma-separated-values"></label><h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
+<h2>${EMB?'Körpermaße':'Körpergewicht und Maße'}</h2>${body()}<h2>Fortschrittsfotos</h2><div class="card" id="photos"><p class="mut">Lädt …</p></div><h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Aus Hevy importieren</h2><label class="mut">CSV-Datei aus Hevy wählen<input type="file" id="hevy" accept=".csv,text/csv,text/comma-separated-values"></label>${EMB?'<h2>Daten sichern</h2><button class="w" data-a="shell" data-v="me">Zur Sicherung im Profil</button>':`<h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}`}
 
 /* ---------- Dialoge ---------- */
 const open=h=>{dlg.classList.remove('full');dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
@@ -1050,6 +1070,7 @@ function finish(){const done=active.ex.map(e=>({id:e.id,sets:e.sets.filter(s=>s.
  open(`${summary(w,prev,recs)}<button class="p w" id="yes">${old?`Vorlage „${esc(old.name)}“ aktualisieren`:'Als Vorlage speichern'}</button>${close()}`);$('#yes').onclick=()=>{put(tpl);dlg.close();render()}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset,i=+b.dataset.e,j=+b.dataset.s;if(b.dataset.m)dlg.close();
  if(a==='tab'){view=v;filter='';mus='';render();scrollTo(0,0)}
+ else if(a==='shell')parent.show(v);
  else if(a==='fx'){fx=!fx;ls.set('fx',fx);decorate();render()}
  else if(a==='close')dlg.close();
  else if(a==='info')info(v);
@@ -1066,7 +1087,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
  else if(a==='cyear'){calYear+=+v;render()}
  else if(a==='cmode'){calMode=v;ls.set('calmode',v);render()}
  else if(a==='savebody'){const o={id:'b'+uid(),type:'body',date:Date.now()};for(const[k]of BODY){const x=num($('#b_'+k).value);if(x)o[k]=x}if(Object.keys(o).length>3){put(o);render()}}
- else if(a==='delbody')ask('Letzten Eintrag löschen?','Löschen',()=>{del(all('body').sort((a,b)=>b.date-a.date)[0].id);render()});
+ else if(a==='delbody')ask('Letzten Eintrag löschen?','Löschen',()=>{const o=measured().pop();if(inApp&&o.kg)put({id:o.id,type:'body',date:o.date,kg:o.kg});else del(o.id);render()});
  else if(a==='backup')dl.save({filename:'repup-backup.json',data:backupData()}).catch(()=>{});
  else if(a==='copy')navigator.clipboard.writeText(backupData()).then(()=>{b.textContent='Kopiert ✓'},()=>{b.textContent='Kopieren nicht möglich'});
  else if(a==='hedit'){edit=structuredClone(items[v]);editDlg()}
@@ -1117,7 +1138,7 @@ function season(d=new Date()){const m=d.getMonth()+1,t=d.getDate();
  if(m<=5)return{name:'Frühling',c:['🌸','🌷','🌱'],n:12};
  if(m<=8)return{name:'Sommer',c:['☀️','🌴','🍉'],n:9};
  return{name:'Herbst',c:['🍂','🍁'],n:14}}
-let fx=ls.get('fx',true);
+let fx=!EMB&&ls.get('fx',true);
 /* Kleine Besucher, die ab und zu durchs Bild hüpfen */
 const VISITORS={'Frühling':[['🦋',180,1],['🐝',320,9]],Sommer:[['🦀',0,1],['🏐',0,9]],Herbst:[['🦔',0,1],['🐿️',0,9]],Halloween:[['🧙‍♀️',380,1],['🐈‍⬛',0,9]],Silvester:[['🥳',0,1],['🚀',300,9]]};
 function visitors(box,name){for(const[ch,up,delay]of VISITORS[name]||[]){const u=document.createElement('u'),s=document.createElement('span');s.textContent=ch;u.append(s);u.style.marginBottom=up+'px';u.style.animationDelay=delay+'s';box.append(u)}}
