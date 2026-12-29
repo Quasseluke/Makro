@@ -175,6 +175,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{flex:1;border:0;background:none;padding:8px 2px;font-size:.85rem;color:var(--mut)}.seg button.on{background:var(--ac);color:#fff}
 .card>h2:first-child{margin-top:4px}
 #remBox{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}#remMsg{margin:8px 0 0}#remMsg:empty{display:none}
+#copyBox{margin:14px 0 20px}#copyBox .row .undo{color:var(--ac)}
 </style>
 </head>
 <body>
@@ -215,6 +216,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 <p class="mut" id="remMsg" role="status"></p></div>
 </div>
 <div id="list"></div>
+<div id="copyBox"></div>
 </div>
 
 <div id="v-add" hidden>
@@ -608,7 +610,7 @@ function render(){
   if(plan){$('ownBox').hidden=plan.goal==null;const box=$('plan');box.replaceChildren(el('h1',plan.goal?plan.goal+' kcal pro Tag':'Kein Kalorienziel'));
     if(plan.goal)box.append(el('p',`Eiweiß ${plan.e} g · Kohlenhydrate ${plan.c} g · Fett ${plan.f} g`));
     plan.notes.forEach(n=>box.append(el('p',n,'mut')))}
-  chart();quick();weekly();streak();
+  copyBox();chart();quick();weekly();streak();
 }
 const EMOJI=[[/apfelsaft|saft|cola|getränk|drink/i,'🥤'],[/apfel/i,'🍎'],[/banane/i,'🍌'],[/orange/i,'🍊'],[/beere/i,'🍓'],[/traube/i,'🍇'],[/tomate/i,'🍅'],[/gurke/i,'🥒'],[/karotte/i,'🥕'],[/paprika/i,'🫑'],[/brokkoli/i,'🥦'],[/pommes/i,'🍟'],[/kartoffel/i,'🥔'],[/reis/i,'🍚'],[/nudel|pasta|spaghetti/i,'🍝'],[/hafer|müsli/i,'🥣'],[/brot|brötchen|toast/i,'🍞'],[/hähnchen|huhn|pute/i,'🍗'],[/rind|schwein|fleisch|steak|schnitzel/i,'🥩'],[/lachs|thunfisch|fisch/i,'🐟'],[/schoko|nutella/i,'🍫'],[/eis\b/i,'🍨'],[/^ei$|eier/i,'🥚'],[/milch|joghurt|quark|skyr/i,'🥛'],[/käse|gouda|mozzarella/i,'🧀'],[/pizza/i,'🍕'],[/döner|wrap/i,'🌯'],[/burger/i,'🍔'],[/chips/i,'🍿'],[/nuss|mandel/i,'🥜'],[/honig|zucker/i,'🍯']];
 const emoji=n=>EMOJI.find(([r])=>r.test(n))?.[1]||'🍽️';
@@ -781,6 +783,29 @@ function mealHead(m,list){
     b.replaceWith(f);i.select();
   };
   h.append(t,b);return h;
+}
+/* Einträge vom letzten Tag davor übernehmen */
+let copyOpen=false,copied=null;
+function copyBox(){
+  const day=$('date').value,box=$('copyBox'),n0=dayNo(day);let from='';
+  for(let i=1;i<=7&&!from;i++){const d=new Date((n0-i)*864e5).toISOString().slice(0,10);if((S.days[d]||[]).length)from=d}
+  box.hidden=!from&&!copied;box.replaceChildren();
+  if(copied&&copied.day===day){
+    const r=el('div',null,'row'),u=el('button','Rückgängig','undo');u.type='button';
+    u.onclick=()=>{S.days[day]=(S.days[day]||[]).filter(x=>!copied.items.includes(x));copied=null;save('days',day);render()};
+    r.append(el('div',`✓ ${copied.items.length} ${copied.items.length===1?'Eintrag':'Einträge'} übernommen`),u);box.append(r);
+  }
+  if(!from)return;
+  const src=S.days[from],gap=n0-dayNo(from),name=gap===1?(day===today()?'gestern':'dem Vortag'):new Date(from).toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+  const b=el('button',`📋 Von ${name} kopieren ${copyOpen?'▴':'▾'}`);b.type='button';b.setAttribute('aria-expanded',copyOpen);b.onclick=()=>{copyOpen=!copyOpen;copyBox()};box.append(b);
+  if(!copyOpen)return;
+  const take=list=>{
+    const items=list.map(x=>JSON.parse(JSON.stringify(x)));(S.days[day]=S.days[day]||[]).push(...items);
+    copied={day,items};copyOpen=false;save('days',day);render();
+  };
+  const line=(t,list)=>quickRow(t,`${list.length} ${list.length===1?'Eintrag':'Einträge'} · ${Math.round(list.reduce((a,x)=>a+x.k,0))} kcal · ${list.map(x=>x.n).join(', ').slice(0,60)}`,()=>take(list));
+  const groups=[...MEALS,undefined].map(m=>[m||'Weitere',src.filter(x=>x.m===m)]).filter(g=>g[1].length);
+  const w=el('div');w.style.marginTop='8px';w.append(...groups.map(g=>line(...g)));if(groups.length>1)w.append(line('Ganzer Tag',src));box.append(w);
 }
 function recent(){
   const seen=new Map();
@@ -1468,7 +1493,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-0844';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-0851';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{

@@ -111,6 +111,9 @@ dialog.full{width:100vw;max-width:560px;height:100dvh;max-height:100dvh;margin:0
 .xl{background:none;border:0;padding:0;text-align:left;color:var(--acc);font-weight:600}
 #pile{position:fixed;left:0;width:100%;height:70px;pointer-events:none;z-index:4}#timer{z-index:6}
 details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'▸';font-size:22px;opacity:.6;padding:0 8px}details.fold[open]>summary::after{content:'▾'}
+.phg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.phg button{padding:0;border:0;overflow:hidden;background:var(--bg);border-radius:14px;font-weight:600}.phg img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}.phg span{display:block;font-size:12px;padding:5px 2px;color:var(--mut)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp img{display:block;width:100%;aspect-ratio:3/5;object-fit:contain;background:#000;border-radius:14px;margin:8px 0 4px}.cmp select{padding:8px 4px;font-size:14px}.cmp .mut{text-align:center}
+.phb{display:block;width:100%;max-height:56vh;object-fit:contain;background:#000;border-radius:16px;margin-bottom:10px}label.btn{display:block;text-align:center;margin:0;border-radius:14px;padding:14px;font-weight:600;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 72%,#000));color:#fff;cursor:pointer}label.btn input{position:absolute;width:1px;height:1px;opacity:0;padding:0}label.btn:focus-within{outline:2px solid var(--fg);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -700,6 +703,55 @@ function importHevy(text){const p=parseHevy(text);
  if(!p||!p.workouts.length){open(`<p>In dieser Datei habe ich keine Hevy-Workouts gefunden.</p>${close()}`);return}
  ask(`${p.workouts.length} Workouts importieren?${p.added.length?` ${p.added.length} unbekannte Übungen werden neu angelegt.`:''}`,'Importieren',()=>{[...p.added,...p.workouts].forEach(put);view='hist';render()})}
 
+/* ---------- Fortschrittsfotos: liegen nur auf diesem Gerät (IndexedDB), nie auf einem Server ---------- */
+const POSE=[['front','Vorne'],['side','Seite'],['back','Hinten']];
+let phDb=null,phList=[],phUrl={},phPose=ls.get('pose','front'),phNew=null;
+const phOpen=()=>phDb??=new Promise((ok,no)=>{const r=indexedDB.open('repup-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>{phDb=null;no(r.error)}});
+async function phDo(mode,fn){const db=await phOpen();return new Promise((ok,no)=>{const t=db.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+const phSrc=p=>phUrl[p.id]??=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));
+const phDay=p=>new Date(p.date+'T12:00').toLocaleDateString('de-AT',{day:'numeric',month:'short',year:'2-digit'});
+const isoDay=d=>{const x=new Date(d);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+/* Körpergewicht vom nächsten Eintrag, höchstens 10 Tage entfernt */
+function phKg(p){const t=+new Date(p.date+'T12:00'),l=all('body').filter(b=>b.kg&&Math.abs(b.date-t)<864e6).sort((a,b)=>Math.abs(a.date-t)-Math.abs(b.date-t));return l[0]?.kg}
+const poseTabs=a=>`<div class="seg">${POSE.map(([k,n])=>`<button data-ph="${a}" data-v="${k}" class="${phPose===k?'on':''}" aria-pressed="${phPose===k}">${n}</button>`).join('')}</div>`;
+async function photos(){
+ try{phList=(await phDo('readonly',o=>o.getAll())).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))}
+ catch{const b=$('#photos');if(b)b.innerHTML='<p class="mut">Fotos können in diesem Browser nicht gespeichert werden.</p>';return}
+ const box=$('#photos');if(!box)return;const l=phList.filter(p=>p.pose===phPose);
+ box.innerHTML=`${poseTabs('tab')}<label class="btn">+ Foto hinzufügen<input type="file" accept="image/*" id="phFile"></label>
+ ${l.length?`<div class="phg">${l.slice(0,window.phAll?999:6).map(p=>`<button data-ph="view" data-v="${esc(p.id)}" aria-label="Foto vom ${phDay(p)} ansehen"><img src="${phSrc(p)}" alt=""><span>${phDay(p)}</span></button>`).join('')}</div>`:'<p class="mut">Noch keine Fotos in dieser Ansicht.</p>'}
+ ${l.length>6&&!window.phAll?`<button class="w" data-ph="all">Alle ${l.length} zeigen</button>`:''}${l.length>1?'<button class="p w" data-ph="cmp">Vorher und nachher vergleichen</button>':''}
+ ${phList.length?'<button class="w" data-ph="share">Alle Fotos sichern</button>':''}<p class="mut">Tipp: gleiches Licht, gleicher Abstand, gleiche Uhrzeit. Die Fotos bleiben nur auf diesem Handy und sind nicht im Backup.</p>`}
+/* verkleinern; dabei fallen auch Ort und andere Zusatzdaten weg */
+async function phShrink(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!b)throw 0;return await b.arrayBuffer()}finally{URL.revokeObjectURL(u)}}
+async function phPick(file){try{phNew={buf:await phShrink(file)}}catch{open(`<p>Das Foto konnte nicht gelesen werden.</p>${close()}`);return}
+ const m=file.lastModified,d=m&&m<=Date.now()?isoDay(m):isoDay(Date.now()),u=URL.createObjectURL(new Blob([phNew.buf],{type:'image/jpeg'}));
+ open(`<h2 style="margin-top:0">Neues Foto</h2><img class="phb" src="${u}" alt="Vorschau"><div class="row"><label class="mut g" style="margin:0">Ansicht<select id="phPose">${POSE.map(([k,n])=>`<option value="${k}" ${k===phPose?'selected':''}>${n}</option>`).join('')}</select></label><label class="mut g" style="margin:0">Datum<input type="date" id="phDate" value="${d}" max="${isoDay(Date.now())}"></label></div><button class="p w" data-ph="save">Speichern</button>${close()}`)}
+function phView(id){const p=phList.find(x=>x.id===id);if(!p)return;const kg=phKg(p);
+ open(`<h2 style="margin-top:0">${POSE.find(x=>x[0]===p.pose)?.[1]||''} · ${phDay(p)}${kg?` · ${fmt(kg)} kg`:''}</h2><img class="phb" src="${phSrc(p)}" alt="Foto vom ${phDay(p)}"><button class="x w" data-ph="del" data-v="${esc(id)}">Foto löschen</button>${close()}`)}
+let phA='',phB='';
+function phCmp(){const l=phList.filter(p=>p.pose===phPose).reverse();
+ if(!l.some(p=>p.id===phA))phA=l[0]?.id;if(!l.some(p=>p.id===phB))phB=l.at(-1)?.id;
+ const a=l.find(p=>p.id===phA),b=l.find(p=>p.id===phB);
+ const side=(p,k,n)=>`<div><select data-phs="${k}" aria-label="${n}">${l.map(x=>`<option value="${esc(x.id)}" ${x===p?'selected':''}>${phDay(x)}</option>`).join('')}</select><img src="${phSrc(p)}" alt="${n}: ${phDay(p)}"><div class="mut">${n}${phKg(p)?` · ${fmt(phKg(p))} kg`:''}</div></div>`;
+ let t='';if(a&&b){const d=Math.round(Math.abs(new Date(b.date)-new Date(a.date))/864e5),w=phKg(a)&&phKg(b)?Math.round((phKg(b)-phKg(a))*10)/10:null;t=[d>=14?Math.round(d/7)+' Wochen':d+(d===1?' Tag':' Tage'),w===null?'':(w>0?'+':'')+fmt(w)+' kg'].filter(Boolean).join(' · ')}
+ open(`<h2 style="margin-top:0">Vergleich</h2>${poseTabs('ctab')}${l.length>1?`<div class="cmp">${side(a,'a','Vorher')}${side(b,'b','Nachher')}</div><p style="text-align:center;font-weight:700">${t}</p>`:'<p class="mut">Für diese Ansicht brauchst du mindestens 2 Fotos.</p>'}${close()}`)}
+async function phShare(b){const files=phList.map((p,i)=>new File([p.buf],`repup-${p.date}-${p.pose}-${i+1}.jpg`,{type:'image/jpeg'}));
+ try{if(navigator.canShare?.({files}))await navigator.share({files});else for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();await new Promise(r=>setTimeout(r,300))}}
+ catch(e){if(e?.name!=='AbortError')b.textContent='Sichern hat nicht geklappt'}}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ph]');if(!b)return;const{ph,v}=b.dataset;
+ if(ph==='tab'||ph==='ctab'){phPose=v;ls.set('pose',v);photos();if(ph==='ctab')phCmp()}
+ else if(ph==='view')phView(v);
+ else if(ph==='all'){window.phAll=true;photos()}
+ else if(ph==='cmp'){phA=phB='';phCmp()}
+ else if(ph==='share')phShare(b);
+ else if(ph==='del')ask('Dieses Foto wirklich löschen?','Löschen',async()=>{await phDo('readwrite',o=>o.delete(v));if(phUrl[v]){URL.revokeObjectURL(phUrl[v]);delete phUrl[v]}photos()});
+ else if(ph==='save'&&phNew){const date=$('#phDate').value;if(!/^\d{4}-\d\d-\d\d$/.test(date)){$('#phDate').focus();return}
+  b.disabled=true;phPose=$('#phPose').value;ls.set('pose',phPose);
+  try{await phDo('readwrite',o=>o.put({id:'f'+uid(),date,pose:phPose,buf:phNew.buf}));phNew=null;dlg.close();photos()}
+  catch(e){b.disabled=false;b.textContent=e?.name==='QuotaExceededError'?'Kein Speicherplatz mehr frei':'Speichern hat nicht geklappt'}}});
+document.addEventListener('change',ev=>{const f=ev.target;if(f.id==='phFile'&&f.files[0]){phPick(f.files[0]);f.value=''}if(f.dataset.phs){if(f.dataset.phs==='a')phA=f.value;else phB=f.value;phCmp()}});
 /* ---------- Verlauf bearbeiten ---------- */
 let edit=null;
 function editDlg(){open(`<h2 style="margin-top:0">Workout bearbeiten</h2><input data-h="name" value="${esc(edit.name)}" aria-label="Name">${edit.ex.map((e,i)=>`<h2>${esc(ex(e.id).n)}</h2>${e.sets.map((s,j)=>`<div class="row" style="margin-top:6px"><span class="mut" style="width:22px">${s.w?'W':s.t||j+1}</span><input inputmode="decimal" data-h="kg" data-e="${i}" data-s="${j}" value="${s.kg}" aria-label="Gewicht"><input inputmode="numeric" data-h="r" data-e="${i}" data-s="${j}" value="${s.r}" aria-label="Wiederholungen"><button class="x" data-a="hrm" data-e="${i}" data-s="${j}" aria-label="Satz löschen">✕</button></div>`).join('')}`).join('')}<button class="p w" data-a="hsave">Speichern</button>${close()}`)}
@@ -738,7 +790,7 @@ const saveActive=()=>ls.set('active',active);
 function render(){
  document.body.classList.toggle('training',view==='train'&&!!active&&!draft);
  $('#nav').innerHTML=[['train','Training','M2.500 10v4M5.500 7h2v10h-2zM7.500 12h9M16.500 7h2v10h-2zM21.500 10v4'],['ex','Übungen','M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'],['hist','Verlauf','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],['prog','Fortschritt','M5 20v-6M12 20V4M19 20v-10']].map(([k,n,ic])=>`<button data-a="tab" data-v="${k}" class="${view===k?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg>${n}</button>`).join('');
- app.innerHTML={train:draft?vDraft:active?vActive:vStart,ex:vEx,hist:vHist,prog:vProg}[view]();status()}
+ app.innerHTML={train:draft?vDraft:active?vActive:vStart,ex:vEx,hist:vHist,prog:vProg}[view]();if(view==='prog'&&$('#photos'))photos();status()}
 const tpls=()=>{const d={t_pull:1,t_push:2,t_legs:3},k=t=>t.pos??d[t.id]??1e9;return all('tpl').sort((a,b)=>k(a)-k(b)||a.id.localeCompare(b.id))};
 function vStart(){const t=tpls();const mo=new Date();mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-(mo.getDay()+6)%7);const n=hist().filter(w=>w.date>=mo).length;return`<div class="mut">${new Date().toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'})}</div><div class="logo"><span style="position:relative">${dumbbell()}${new Date().getMonth()===11?'<svg viewBox="0 0 30 24" width="28" style="position:absolute;top:-12px;left:-7px;transform:rotate(-18deg)" aria-hidden="true"><path d="M3 18C6 6 17 1 27 12L21 18Z" fill="#d33"/><rect x="1" y="17" width="23" height="6" rx="3" fill="#fff"/><circle cx="26" cy="13" r="3.500" fill="#fff"/></svg>':''}</span><h1>RepUp</h1></div><div class="hero">${dumbbell('wm',170)}<div class="mut">Diese Woche</div><div class="big">${n} ${n===1?'Workout':'Workouts'}</div><button class="p w" data-a="start">Leeres Workout starten</button><button class="w" data-a="newtpl">+ Workout planen</button></div><h2>Vorlagen</h2>
 ${t.map((t,i,l)=>`<div class="card"><div class="row"><b class="g">${esc(t.name)}</b>${l.length>1?`<button data-a="mvt" data-v="${i}" data-n="-1" aria-label="${esc(t.name)} nach oben" ${i?'':'disabled'}>↑</button><button data-a="mvt" data-v="${i}" data-n="1" aria-label="${esc(t.name)} nach unten" ${i<l.length-1?'':'disabled'}>↓</button>`:''}</div><div class="mut">${t.ex.map(e=>e.sets+' × '+esc(ex(e.id).n)).join('<br>')}</div><div class="row" style="margin-top:8px"><button class="p g" data-a="start" data-v="${t.id}">Starten</button><button data-a="edittpl" data-v="${t.id}">Bearbeiten</button><button class="x" data-a="del" data-v="${t.id}">Löschen</button></div></div>`).join('')||'<p class="mut">Noch keine Vorlage. Tippe auf „Workout planen“.</p>'}
@@ -784,7 +836,7 @@ function vProg(){const h=hist(),now=new Date();now.setHours(0,0,0,0);now.setDate
  const ids=[...new Set(h.flatMap(w=>w.ex.map(e=>e.id)))];
  return`<h1>Fortschritt</h1><div class="stats"><div class="card"><div class="big">${h.length}</div><div class="mut">Workouts</div></div><div class="card"><div class="big">${h.filter(w=>w.date>=now).length}</div><div class="mut">diese Woche</div></div><div class="card"><div class="big">${fmt(h.reduce((s,w)=>s+vol(w),0)/1000)}</div><div class="mut">Tonnen</div></div></div>
 <h2>Kalender</h2>${calendar()}<h2>Sätze pro Muskelgruppe</h2>${muscles()}<h2>Volumen pro Woche</h2><div class="card">${bars(weeks,'kg, Woche ab Montag')}</div><details class="fold" ${window.recOpen?'open':''} ontoggle="window.recOpen=this.open"><summary><h2>Rekorde</h2></summary>${ids.map(id=>{const r=records(id);return`<button class="card" style="width:100%;text-align:left" data-a="info" data-v="${id}"><b>${esc(ex(id).n)}</b><div class="mut">${timed(id)?r.r+' s längste Zeit':r.kg?`${fmt(r.kg)} kg max · geschätztes 1RM ${fmt(r.one)} kg`:r.r+' Wdh max'}</div></button>`}).join('')||'<p class="mut">Rekorde erscheinen nach dem ersten Workout.</p>'}</details>
-<h2>Körpergewicht und Maße</h2>${body()}<h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Aus Hevy importieren</h2><label class="mut">CSV-Datei aus Hevy wählen<input type="file" id="hevy" accept=".csv,text/csv,text/comma-separated-values"></label><h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
+<h2>Körpergewicht und Maße</h2>${body()}<h2>Fortschrittsfotos</h2><div class="card" id="photos"><p class="mut">Lädt …</p></div><h2>Werkzeuge</h2><button class="w" data-a="plates">Scheibenrechner</button>${pushBox()}<h2>Aus Hevy importieren</h2><label class="mut">CSV-Datei aus Hevy wählen<input type="file" id="hevy" accept=".csv,text/csv,text/comma-separated-values"></label><h2>Backup</h2>${dl?'<button class="w" data-a="backup">Backup als Datei speichern</button>':''}<button class="w" data-a="copy">Backup kopieren</button><label class="mut">Backup-Datei wiederherstellen<input type="file" id="file" accept=".json,.txt,application/json"></label>`}
 
 /* ---------- Dialoge ---------- */
 const open=h=>{dlg.classList.remove('full');dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
