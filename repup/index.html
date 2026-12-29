@@ -804,7 +804,7 @@ const saveActive=()=>ls.set('active',active);
 /* In der gemeinsamen App: Überschrift und Unterseiten statt eigener Menüleiste */
 const EMB=document.documentElement.classList.contains('embed');
 const segTop=l=>`<div class="seg top" role="group">${l.map(([a,v,n,on])=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}" aria-pressed="${!!on}">${n}</button>`).join('')}</div>`;
-const headTop=()=>view==='prog'?'<h1>Fortschritt</h1>'+segTop([['shell','trend','Essen & Gewicht'],['tab','prog','Training',1]])+'<button class="w" style="margin:0 0 14px" data-a="review">🗓 Wochenrückblick ansehen</button>'
+const headTop=()=>view==='prog'?'<h1>Fortschritt</h1>'+segTop([['shell','trend','Essen & Gewicht'],['tab','prog','Training',1]])+'<button class="w" style="margin:0 0 14px" data-a="review">🗓 Wochenrückblick ansehen</button><button class="w" style="margin:0 0 14px" data-a="year">🎆 Jahresrückblick ansehen</button>'
  :(active&&view==='train'?'':'<h1>Training</h1>')+segTop([['train',active?'Läuft':'Workout'],['ex','Übungen'],['hist','Verlauf']].map(([k,n])=>['tab',k,n,view===k]));
 let trainView='train';const scrolls={};
 /* Von der Hülle aufgerufen */
@@ -1081,6 +1081,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
  else if(a==='shell')parent.show(v);
  else if(a==='week')parent.planOpen();
  else if(a==='review')parent.weekReview();
+ else if(a==='year')parent.yearReview();
  else if(a==='today'){const x=app.querySelector('.plan .seg').scrollLeft;parent.gymChoose(v);render();const q=app.querySelector('.plan .seg');if(q)q.scrollLeft=x}
  else if(a==='fx'){fx=!fx;ls.set('fx',fx);decorate();render()}
  else if(a==='close')dlg.close();
