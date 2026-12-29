@@ -60,7 +60,9 @@ const extras = (() => {
   const { OUT } = garderobe;
   const head = () => { const h = S.avo.head, o = OUT.find(x => x.id === h); return o && o.l <= level().l ? h : 'blue' };
   /* Aus jeder Gruppe zählt höchstens ein Teil, auch wenn eine Sicherung mehrere anhat: das höchste */
-  const worn = g => g === 'head' ? head() : OUT.findLast(o => o.g === g && S.avo[o.id] && o.l <= level().l)?.id;
+  let demo = null; /* Teil, das nur zum Anschauen angezogen ist */
+  const probe = (o, f) => { demo = o; try { return f() } finally { demo = null } };
+  const worn = g => demo?.g === g ? demo.id : g === 'head' ? head() : OUT.findLast(o => o.g === g && S.avo[o.id] && o.l <= level().l)?.id;
   function wear(o, on = true) {
     if (o.g === 'head') { S.avo.head = o.id; return save('avo', 'head') }
     for (const x of OUT) if (x.g === o.g && (x === o || S.avo[x.id])) { S.avo[x.id] = x === o && on ? 1 : 0; save('avo', x.id) }
@@ -69,25 +71,8 @@ const extras = (() => {
   const look = () => { const w = new Set(OUT.map(o => o.g)), on = new Set([...w].map(worn)); return garderobe.dress(o => on.has(o.id), typeof avocado === 'undefined' ? '' : avocado.face()) };
   const redraw = () => { gymKey = ''; gym() };
   $('v-me').querySelector('h1').insertAdjacentHTML('afterend', '<div class="card" id="avoCard"></div>');
-  let avoKey = '', outAll = false;
-  function avoCard() {
-    const v = level(), key = JSON.stringify([v, S.avo, outAll]); if (key === avoKey) return; avoKey = key;
-    const c = $('avoCard'), sc = el('div', null, 'scene'), inn = el('div', null, 'in'), bar = el('div', null, 'xpb'), i = el('i');
-    sc.innerHTML = gymArt('curl'); sc.append(el('div', 'Deine Avocado', 'k'), el('div', 'Level ' + v.l, 't'), el('div', RANK.find(r => v.l >= r[0])[1], 'x'));
-    i.style.width = (v.xp - v.from) / (v.to - v.from) * 100 + '%'; bar.append(i);
-    const nx = OUT.find(o => o.l > v.l), grid = el('div', null, 'outs');
-    inn.append(bar, el('div', `Noch ${de(v.to - v.xp)} Punkte bis Level ${v.l + 1}` + (nx ? ` · Nächstes Teil: ${nx.n} ab Level ${nx.l}` : ''), 'mut'));
-    const list = outAll ? OUT : OUT.slice(0, OUT.filter(o => o.l <= v.l).length + 3), hidden = OUT.length - list.length;
-    for (const o of list) {
-      const b = btn('', () => { wear(o, worn(o.g) !== o.id); avoCard(); redraw() });
-      b.append(el('span', v.l >= o.l ? o.i : '🔒'), o.n); if (v.l < o.l) { b.append(el('small', 'ab Level ' + o.l)); b.disabled = true } b.setAttribute('aria-pressed', worn(o.g) === o.id); grid.append(b);
-    }
-    const d = el('details'), ul = el('ul'); d.append(el('summary', 'So sammelst du Punkte'));
-    for (const t of ['Workout gemacht: 50', '🏆 Rekord mit neuem Gewicht: 15', '🏆 Rekord mit mehr Wiederholungen: 5', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5', 'Monats-Challenge geschafft: 150']) ul.append(el('li', t));
-    d.append(ul, 'Gezählt wird einmal pro Tag, Rekorde einmal pro Übung und Workout. Verlieren kannst du nichts, auch nicht an Pausentagen.');
-    inn.append(grid); if (hidden || outAll) { const m = btn(outAll ? 'Weniger anzeigen' : `Alle ${OUT.length} Teile bis Level ${OUT.at(-1).l} ansehen`, () => { outAll = !outAll; avoCard() }); m.style.cssText = 'width:100%;margin-top:10px'; inn.append(m) }
-    inn.append(d); c.replaceChildren(sc, inn);
-  }
+  /* Die Karte im Profil mit Gym, Level-Weg und Kleidung malt zuhause.js */
+  const avoCard = () => { if (typeof zuhause !== 'undefined') zuhause.card() };
   const up = box('lvBox', '<div class="scene" id="lvArt" style="border-radius:18px"></div><div id="lvTxt" style="margin:12px 0"></div><div class="g"><button type="button" id="lvNo">Später</button><button type="button" class="p" id="lvYes">Anziehen</button></div>');
   function levelUp() {
     const v = level(), seen = +S.avo.seen || 1; if (v.l <= seen) return;
@@ -232,7 +217,7 @@ const extras = (() => {
     if (!S.profile) return; if (typeof avocado !== 'undefined') avocado.draw(); xpSync(); lvb.textContent = level().l; logo.setAttribute('aria-label', `Level ${level().l}, Avocado ansehen`); logo.setAttribute('role', 'button'); logo.removeAttribute('aria-hidden');
     notes(); later(); if (!$('v-me').hidden) { avoCard(); prods() } setTimeout(levelUp, 700);
   }
-  return { noteFns, draw, look, later, week, level, weekData, missed, moveOpen };
+  return { noteFns, draw, look, later, week, level, weekData, missed, moveOpen, RANK, worn, wear, probe, redraw };
 })();
 /* Für den Trainingsteil im Rahmen */
 function weekReview(){extras.week()}
