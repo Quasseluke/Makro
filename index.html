@@ -261,6 +261,7 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <form id="sf" class="card"><input id="q" type="search" placeholder="Lebensmittel suchen" aria-label="Lebensmittel suchen" enterkeyhint="search">
 <p><button type="button" id="online">Online suchen</button></p>
 <div class="g"><button type="button" class="p" id="live">Scannen</button><button type="button" class="p" id="photoBtn">Barcode-Foto</button></div>
+<label id="scanFotoL" style="display:flex;align-items:center;gap:10px;margin:12px 0;font-size:.88rem;line-height:1.35;color:var(--fg)"><input type="checkbox" id="scanFoto" style="width:22px;height:22px;flex:none;margin:0;accent-color:var(--ac)">Immer per Foto scannen, dann fragt das iPhone nicht nach der Kamera</label>
 <div class="g" style="margin-top:8px"><input id="bcin" inputmode="numeric" placeholder="Barcode-Nummer" aria-label="Barcode-Nummer"><button type="button" id="bcgo">Nummer suchen</button></div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden><div id="reader" hidden></div></form>
 <p class="mut" id="msg" role="status"></p>
@@ -359,6 +360,7 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <div id="cam"><video id="video" playsinline muted></video><i></i><u></u></div>
 <p class="mut" id="scanMsg" role="status"></p>
 <div class="g"><button type="button" class="p" id="scanPhoto" hidden>Foto machen</button><button type="button" id="scanClose">Schließen</button></div>
+<button type="button" id="scanNie" style="margin-top:8px;font-size:.85rem">Künftig ohne Nachfrage per Foto scannen</button>
 </div></div>
 <div id="recipe" hidden role="dialog" aria-modal="true" aria-label="Rezept"><div class="card">
 <h2>Rezept</h2>
@@ -1242,7 +1244,12 @@ function validEan(c){
 function stop(){clearTimeout(timer);timer=0;stream?.getTracks().forEach(t=>t.stop());stream=null;$('scan').hidden=true;$('live').textContent='Scannen'}
 const scanSay=t=>$('scanMsg').textContent=t;
 function noCam(t){stop();$('scan').hidden=false;$('cam').hidden=true;$('scanPhoto').hidden=false;scanSay(t)}
+/* iOS fragt in Home-Bildschirm-Apps bei jedem Start neu nach der Kamera (WebKit-Fehler 327237).
+   Die Foto-Aufnahme über das Dateifeld läuft über die iPhone-Kamera und fragt nicht. */
+let fotoScan=false;try{fotoScan=localStorage.getItem('kal_scan')==='foto'}catch(_){}
+function setFotoScan(on){fotoScan=on;try{localStorage.setItem('kal_scan',on?'foto':'live')}catch(_){}$('scanFoto').checked=on;$('photoBtn').hidden=on;$('live').parentNode.style.gridTemplateColumns=on?'1fr':''}
 async function startScan(){
+  if(fotoScan){stop();return $('photo').click()}
   if(stream||starting)return;
   $('scan').hidden=false;$('cam').hidden=false;$('scanPhoto').hidden=true;scanSay('Kamera startet …');
   if(!window.zbarWasm)return noCam('Scanner konnte nicht laden. Mach ein Foto vom Barcode.');
@@ -1267,7 +1274,9 @@ async function startScan(){
   }catch(e){if(!$('scan').hidden)noCam('Das Live-Fenster geht hier nicht. In der Claude-App ist die Kamera gesperrt, öffne den Link in Safari. Oder mach ein Foto.')}
   finally{starting=false}
 };
-$('live').onclick=startScan;
+$('live').onclick=startScan;setFotoScan(fotoScan);
+$('scanFoto').onchange=()=>setFotoScan($('scanFoto').checked);
+$('scanNie').onclick=()=>{stop();setFotoScan(true);$('photo').click()};
 $('scanClose').onclick=stop;
 $('scanPhoto').onclick=()=>{stop();$('photo').click()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
@@ -1287,7 +1296,7 @@ async function readPhoto(file){
 $('bcgo').onclick=()=>{stop();lookup($('bcin').value)};
 $('photoBtn').onclick=()=>$('photo').click();
 $('photo').onchange=async ev=>{
-  const file=ev.target.files[0];if(!file)return;
+  const file=ev.target.files[0];if(!file)return;say('Barcode wird gelesen …');
   try{stop();let hit;try{hit=await readPhoto(file)}catch(_){scanner=scanner||new Html5Qrcode('reader');hit=await scanner.scanFile(file,false);scanner.clear()}
     lookup(hit)}
   catch(_){say('Kein Barcode erkannt. Näher ran, gerade halten, gutes Licht.')}
@@ -1699,7 +1708,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-1330';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-1400';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
