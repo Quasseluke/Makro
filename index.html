@@ -185,14 +185,10 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 .scene::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b0d1000 30%,#0b0d10a6 58%,#0b0d10d9)}
 .scene .k{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#a9c3ff}.scene .t{font-size:29px;line-height:1.12;font-weight:900;font-style:italic;letter-spacing:-.01em;text-transform:uppercase;margin:3px 0 6px;max-width:100%;overflow-wrap:anywhere}
 .scene .x{font-size:.88rem;line-height:1.4;color:#fffd;margin-bottom:12px;max-width:100%}.scene .x.wrap div{white-space:normal!important}.scene .x.wrap div+div{margin-top:8px;font-weight:700;color:#fff}.scene .x div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gym .scene button{width:auto;padding:11px 18px;color:#fff;white-space:nowrap}
-.gfoot{padding:13px 15px 15px}.gfoot .seg{margin:0 0 13px;background:var(--bg);overflow-x:auto;scrollbar-width:none}#gym .gfoot .seg button{width:auto;flex:1 0 auto;padding:9px 12px;border:0;background:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gym .gfoot .seg button.on{background:var(--ac);color:#fff}
-#gym .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:100%;padding:0;margin:0 0 12px;background:none;border:0}.plan span{min-width:0;padding:7px 1px;border-radius:11px;background:var(--bg);border:1px solid transparent;text-align:center;font-size:11px;font-weight:600;color:var(--mut)}.plan b{display:block;height:1.5em;margin-top:2px;font-size:11px;font-weight:700;color:var(--fg);overflow:hidden;white-space:nowrap}
-.plan .now{border-color:var(--ac)}.plan .ok{background:color-mix(in srgb,#22b573 24%,var(--bg))}.plan .ok b{color:#5fe0a5}.plan .rest b{color:var(--mut);font-weight:400}#gym .planset{margin:0 0 12px;padding:10px;font-size:.88rem}
 #planBox{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:fade .2s}#planBox .card{width:100%;max-width:416px;max-height:100%;overflow:auto;margin:0;animation:up .3s}#planBox h2{margin-top:0;font-size:1.15rem;text-transform:none;letter-spacing:0;color:var(--fg)}
 #planRows label{display:flex;align-items:center;gap:10px;margin:0 0 7px;font-size:.95rem;color:var(--fg)}#planRows label span{width:92px;flex:none}#planRows select{margin:0;padding:10px}#planRows select.r{color:var(--mut)}
 #planGymL{display:flex;align-items:center;gap:10px;margin:10px 0 12px;font-size:.88rem;line-height:1.35}#planGymL input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ac)}#planOff{margin-top:8px}
 @media(max-width:360px){#gym .scene button{padding:10px 12px;font-size:.85rem}.scene .t{font-size:24px}.scene .avo{width:42%;left:0}}
-.gweek{display:flex;align-items:center;gap:12px}.gweek .link{color:var(--ac);font-size:.85rem;padding:6px 0}.gweek .link+.mut{margin-left:auto}.gweek .dots{flex:1;display:flex;gap:6px}.gweek .dots i{flex:1;height:8px;border-radius:9px;background:var(--bg)}.gweek .dots i.on{background:var(--ac)}
 </style>
 </head>
 <body>
@@ -589,35 +585,43 @@ function gymArt(pose){
   };
   return bg+`<svg class="avo" viewBox="-4 0 148 164" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><ellipse cx="70" cy="160" rx="42" ry="4" fill="#0004"/>${P[pose]()}</svg>`;
 }
-function gym(){
+/* Was an einem Tag dran ist, für Startseite und Trainingsbereich */
+function gymDay(day){
   let raw=null;try{raw=localStorage.getItem('wo_items')}catch(_){}
   if(raw!==gymRaw){gymRaw=raw;try{gymItems=Object.values(JSON.parse(raw)||{})}catch(_){gymItems=[]}}
   const iso=t=>{const d=new Date(t);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-  const day=$('date').value,wd=wdOf(day),mon=dayNo(day)-wd,W=gymItems.filter(x=>x?.type==='workout'&&Array.isArray(x.ex)&&isFinite(x.date)).sort((a,b)=>b.date-a.date);
+  const wd=wdOf(day),mon=dayNo(day)-wd,W=gymItems.filter(x=>x?.type==='workout'&&Array.isArray(x.ex)&&isFinite(x.date)).sort((a,b)=>b.date-a.date);
   const n=W.filter(w=>{const d=dayNo(iso(w.date));return d>=mon&&d<mon+7}).length,planned=Object.keys(S.plan).length>0,want=planned?Object.values(S.plan).filter(x=>x!=='rest').length:Math.max(0,Math.min(7,S.profile?.gymN||0)),done=W.filter(w=>iso(w.date)===day),act=wo('active',null),now=day===today();
   const tpl=gymTpl();if(gymPickDay!==today())gymPick=null;
   /* Als Nächstes dran: die Vorlage nach der zuletzt trainierten */
   const last=W.map(w=>tpl.findIndex(t=>t.name===w.name)).find(i=>i>=0)??-1,auto=tpl[(last+1)%(tpl.length||1)],byDay=i=>tpl.find(t=>t.id===S.plan[i]);
   /* Mit Wochenplan zählt der Wochentag. Wurde die Vorlage gelöscht, springt der automatische Vorschlag ein. */
   const rest=planned&&S.plan[wd]==='rest',next=rest?null:byDay(wd)||auto,sel=tpl.find(t=>t.id===gymPick)||next,names=wo('names',{});
+  return{W,n,want,planned,done,act,now,tpl,byDay,rest,next,sel,names,wd,mon,iso,free:now&&!act&&!done.length};
+}
+/* Auswahl und Wochenplan zeigt der Trainingsbereich an (repup/) */
+function trainInfo(){
+  const{W,n,want,planned,tpl,byDay,rest,sel,mon,iso,free}=gymDay(today()),short=x=>x.length>5?x.split(/[\s-]/)[0].slice(0,5):x;
+  return{n,want,planned,
+    picks:free&&(rest?tpl.length:tpl.length>1)?(rest?[{id:'',name:'Ruhetag'},...tpl]:tpl).map(t=>({id:t.id,name:t.name,on:t.id===(sel?.id??'')})):[],
+    week:planned?WD.map((d,i)=>{const did=W.some(w=>dayNo(iso(w.date))===mon+i),r=S.plan[i]==='rest';return{d:d.slice(0,2),t:did?'✓':r?'–':short(byDay(i)?.name||'?'),c:[did?'ok':r?'rest':'',mon+i===dayNo(today())?'now':''].join(' ')}}):[]};
+}
+function gymChoose(id){gymPick=id||null;gymPickDay=today();gym()}
+const repDraw=()=>{try{rep.contentWindow?.goView&&rep.contentWindow.render()}catch(_){}};
+function gym(){
+  const day=$('date').value,{W,tpl,byDay,rest,next,sel,names,wd,done,act,now}=gymDay(day);
   let s;
   if(now&&act)s={k:'Läuft gerade',t:act.name||'Workout',p:gymPose(act),x:`${(act.ex||[]).reduce((a,e)=>a+(e.sets||[]).filter(q=>q.done).length,0)} Sätze abgehakt`,b:'Weiter',go:()=>show('train')};
   else if(done.length){const w=done[0],q=w.ex.reduce((a,e)=>a+(e.sets||[]).filter(s=>!s.w).length,0);s={k:'Geschafft ✓',t:w.name||'Workout',p:gymPose(w),x:`${w.min||0} min · ${q} ${q===1?'Satz':'Sätze'}`+(done.length>1?` · ${done.length} Workouts`:''),b:'Ansehen',go:()=>{show('train');inRep(x=>x.goView('hist'))}}}
-  else if(now&&sel){const l=sel.ex.map(e=>names[e.id]?.[0]).filter(Boolean);s={k:sel===next?'Heute dran':'Ausgewählt',t:sel.name,p:gymPose(sel),x:l.length?[...l.slice(0,3).map(q=>q.replace(/ *\([^)]*\)$/,'')),...sel.ex.length>3?[`+ ${sel.ex.length-3} weitere`]:[]]:sel.ex.length+' Übungen',b:'▶\uFE0E Training starten',go:()=>{gymPick=null;show('train');inRep(x=>x.startTpl(sel.id))},pick:tpl.length>1}}
-  else if(now&&rest){let x='Erholung gehört zum Training.';for(let i=1;i<7;i++){const t=byDay((wd+i)%7);if(t){x=[x,`${i===1?'Morgen':WD[(wd+i)%7]}: ${t.name}`];break}}s={k:'Heute',t:'Ruhetag',p:'rest',x,pick:tpl.length>0}}
+  else if(now&&sel){const l=sel.ex.map(e=>names[e.id]?.[0]).filter(Boolean);s={k:sel===next?'Heute dran':'Ausgewählt',t:sel.name,p:gymPose(sel),x:l.length?[...l.slice(0,3).map(q=>q.replace(/ *\([^)]*\)$/,'')),...sel.ex.length>3?[`+ ${sel.ex.length-3} weitere`]:[]]:sel.ex.length+' Übungen',b:'▶\uFE0E Training starten',go:()=>{gymPick=null;show('train');inRep(x=>x.startTpl(sel.id))}}}
+  else if(now&&rest){let x='Erholung gehört zum Training.';for(let i=1;i<7;i++){const t=byDay((wd+i)%7);if(t){x=[x,`${i===1?'Morgen':WD[(wd+i)%7]}: ${t.name}`];break}}s={k:'Heute',t:'Ruhetag',p:'rest',x}}
   else if(now)s={k:'Training',t:'Los gehts',p:'curl',x:'Plane dein erstes Workout oder starte einfach frei.',b:'Training öffnen',go:()=>show('train')};
-  const key=JSON.stringify([s,n,want,sel?.id,tpl.map(t=>[t.id,t.name]),S.plan,day,W.filter(w=>dayNo(iso(w.date))>=mon&&dayNo(iso(w.date))<mon+7).map(w=>[w.date,w.name])]);if(key===gymKey)return;gymKey=key;
-  const out=[],foot=el('div',null,'gfoot');
-  if(s){const c=el('div',null,'scene'),b=el('button',s.b,'p');c.innerHTML=gymArt(s.p);b.type='button';b.onclick=s.go;const x=el('div',null,'x');Array.isArray(s.x)?x.append(...s.x.map(q=>el('div',q))):x.textContent=s.x;c.append(el('div',s.k,'k'),el('div',s.t,'t'),x);if(s.b)c.append(b);if(s.p==='rest')x.classList.add('wrap');out.push(c)}
-  if(s?.pick){const g=el('div',null,'seg');g.setAttribute('role','group');g.setAttribute('aria-label','Training auswählen');for(const t of rest?[{id:null,name:'Ruhetag'},...tpl]:tpl){const on=t.id===(sel?.id??null),b=el('button',t.name,on?'on':'');b.type='button';b.setAttribute('aria-pressed',on);b.onclick=()=>{const x=g.scrollLeft;gymPick=t.id;gymPickDay=today();gym();const q=$('gym').querySelector('.seg');if(q)q.scrollLeft=x};g.append(b)}foot.append(g)}
-  if(planned){const r=el('button',null,'plan');r.type='button';r.setAttribute('aria-label','Wochenplan ändern');
-    WD.forEach((d,i)=>{const t=byDay(i),did=W.find(w=>dayNo(iso(w.date))===mon+i),q=el('span',d.slice(0,2),[did?'ok':S.plan[i]==='rest'?'rest':'',mon+i===dayNo(today())?'now':''].join(' '));q.append(el('b',did?'✓':S.plan[i]==='rest'?'–':(n=>n.length>5?n.split(/[\s-]/)[0].slice(0,5):n)(t?.name||'?')));r.append(q)});r.onclick=planOpen;foot.append(r)}
-  else if(tpl.length){const b=el('button','🗓 Wochenplan festlegen','planset');b.type='button';b.onclick=planOpen;foot.append(b)}
-  const w=el('div',null,'gweek');
-  if(planned){const b=el('button','✎ Plan ändern','link');b.type='button';b.onclick=planOpen;w.append(b)}
-  else if(want){const d=el('div',null,'dots');d.setAttribute('aria-hidden','true');for(let i=0;i<Math.max(want,Math.min(n,7));i++)d.append(el('i',null,i<n?'on':''));w.append(d)}
-  w.append(el('span',want?`${n} von ${want} ${now?'diese Woche':'in der Woche'}`:`${n} ${n===1?'Workout':'Workouts'} ${now?'diese Woche':'in der Woche'}`,'mut'));foot.append(w);out.push(foot);
-  $('gym').replaceChildren(...out);
+  const key=JSON.stringify([s,day]);if(key===gymKey)return;gymKey=key;
+  $('gym').hidden=!s;if(!s)return $('gym').replaceChildren();
+  const c=el('div',null,'scene'),x=el('div',null,'x');c.innerHTML=gymArt(s.p);if(s.p==='rest')x.classList.add('wrap');
+  Array.isArray(s.x)?x.append(...s.x.map(q=>el('div',q))):x.textContent=s.x;c.append(el('div',s.k,'k'),el('div',s.t,'t'),x);
+  if(s.b){const b=el('button',s.b,'p');b.type='button';b.onclick=s.go;c.append(b)}
+  $('gym').replaceChildren(c);
 }
 /* ---------- Wochenplan: S.plan = {0..6 (Montag = 0): Vorlagen-ID oder 'rest'} ---------- */
 function planOpen(){
@@ -634,9 +638,9 @@ $('planClose').onclick=()=>$('planBox').hidden=true;$('planBox').onclick=ev=>{if
 $('planSave').onclick=async()=>{
   const n=planN();S.plan={};planVals().forEach((v,i)=>{S.plan[i]=v||'rest'});
   if(!$('planGymL').hidden&&$('planGym').checked){S.profile.gymN=n;S.goal=calculate(S.profile).goal;save('profile');save('goal')}
-  gymPick=null;$('planBox').hidden=true;render();for(let i=0;i<7;i++)await save('plan',i);
+  gymPick=null;$('planBox').hidden=true;render();repDraw();for(let i=0;i<7;i++)await save('plan',i);
 };
-$('planOff').onclick=()=>{S.plan={};gymPick=null;$('planBox').hidden=true;render();save('goal')};
+$('planOff').onclick=()=>{S.plan={};gymPick=null;$('planBox').hidden=true;render();repDraw();save('goal')};
 $('plus').onclick=()=>sheet($('sheet').hidden);$('veil').onclick=()=>sheet(false);
 $('sScan').onclick=()=>{show('add');startScan()};
 $('sAi').onclick=()=>{show('add');$('desc').focus()};
@@ -1685,7 +1689,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-1205';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-1215';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
