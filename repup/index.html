@@ -126,7 +126,7 @@ details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:cen
 </style>
 </head>
 <body>
-<script src="../gemeinsam.js?v=2026-12-29-1120"></script>
+<script src="../gemeinsam.js?v=2026-12-29-1745"></script>
 <main id="app"></main>
 <div id="timer"><span>Pause</span><b id="tleft"></b><button id="tm">−15</button><button id="tp">+15</button><button id="ts">Weiter</button></div>
 <canvas id="pile" aria-hidden="true" hidden></canvas>
@@ -776,11 +776,11 @@ const ssBtn=(l,i)=>i<l.length-1?`<button class="w" data-a="ss" data-v="${i}" ari
 function stalled(id){const best=hist().flatMap(w=>{const v=w.ex.filter(e=>e.id===id).flatMap(e=>e.sets).filter(x=>!x.w&&x.t!=='D').map(x=>x.kg?orm(x):x.r);return v.length?[Math.max(...v)]:[]});
  return best.length>=4&&Math.max(...best.slice(0,3))<=best[3]+.001}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3500)}
-function recordCheck(e,s){if(s.w||timed(e.id))return;const h=records(e.id);if(!h.r)return;
- const before=e.sets.filter(x=>x!==s&&x.done&&!x.w).map(x=>({kg:num(x.kg),r:num(x.r)})),x={kg:num(s.kg),r:num(s.r)};
- if(x.kg>Math.max(h.kg,0,...before.map(b=>b.kg)))toast(`🏆 Neuer Rekord: ${fmt(x.kg)} kg`);
- else if(x.kg&&orm(x)>Math.max(h.one,0,...before.map(orm))+.001)toast(`🏆 Neuer Bestwert: ${fmt(x.kg)} kg × ${x.r}`);
- else if(!x.kg&&!h.kg&&x.r>Math.max(h.r,...before.map(b=>b.r)))toast(`🏆 Neuer Rekord: ${x.r} Wiederholungen`)}
+const recStand=id=>all('workout').flatMap(w=>w.ex.filter(e=>e.id===id).flatMap(e=>e.sets)).reduce((h,s)=>rekord.dazu(h,s),rekord.leer());
+function recordCheck(e,s){if(s.w||timed(e.id))return;const h=recStand(e.id);if(!h.r)return;
+ const v=x=>({kg:num(x.kg),r:Math.round(num(x.r))}),before=active.ex.filter(x=>x.id===e.id).flatMap(x=>x.sets).filter(x=>x!==s&&x.done&&!x.w).map(v),x=v(s),art=rekord.art(before.reduce((a,b)=>rekord.dazu(a,b),h),x);if(!art)return;
+ const p=rekord.PT[rekord.best(h,[...before,x])]-rekord.PT[rekord.best(h,before)];
+ toast((art==='kg'?`🏆 Neuer Rekord: ${fmt(x.kg)} kg`:x.kg?`🏆 Neuer Bestwert: ${fmt(x.kg)} kg × ${x.r}`:`🏆 Neuer Rekord: ${x.r} Wiederholungen`)+(p>0?` · +${p} Punkte`:''))}
 const round25=v=>Math.round(v/2.5)*2.5;
 const warmups=kg=>[[.5,8],[.7,5],[.85,3]].map(([f,r])=>({kg:round25(kg*f),r})).filter(x=>x.kg>0&&x.kg<kg);
 function warmDlg(i){const e=active.ex[i],k=e.sets.findIndex(x=>!x.w),kg=k<0?0:num(e.sets[k].kg)||num(target(e,k)?.kg??0);
@@ -788,7 +788,7 @@ function warmDlg(i){const e=active.ex[i],k=e.sets.findIndex(x=>!x.w),kg=k<0?0:nu
  const calc=()=>{$('#wl').innerHTML=warmups(num($('#wk').value)).map(x=>`<div class="row"><span class="g">Aufwärmsatz</span><b>${fmt(x.kg)} kg × ${x.r}</b></div>`).join('')||'<span class="mut">Trag dein Arbeitsgewicht ein.</span>'};$('#wk').oninput=calc;calc()}
 function summary(w,prev,recs){const sets=x=>x.ex.reduce((n,e)=>n+e.sets.filter(s=>!s.w).length,0),d=prev?vol(w)-vol(prev):0;
  return`<h2 style="margin-top:0">Stark! ${esc(w.name)} geschafft</h2><div class="stats"><div class="card"><div class="big">${w.min}</div><div class="mut">Minuten</div></div><div class="card"><div class="big">${sets(w)}</div><div class="mut">Sätze</div></div><div class="card"><div class="big">${fmt(vol(w))}</div><div class="mut">kg Volumen</div></div></div>
- <p>${prev?`Zum letzten Mal (${day(prev.date)}): ${d>=0?'+':''}${fmt(d)} kg Volumen, ${sets(w)-sets(prev)>=0?'+':''}${sets(w)-sets(prev)} Sätze`:'Noch kein früheres Workout mit diesem Namen zum Vergleichen.'}</p>${recs.length?`<p><b>🏆 Neue Rekorde</b><br>${recs.map(esc).join('<br>')}</p>`:''}`}
+ <p>${prev?`Zum letzten Mal (${day(prev.date)}): ${d>=0?'+':''}${fmt(d)} kg Volumen, ${sets(w)-sets(prev)>=0?'+':''}${sets(w)-sets(prev)} Sätze`:'Noch kein früheres Workout mit diesem Namen zum Vergleichen.'}</p>${recs.length?`<p><b>🏆 Neue Rekorde: +${recs.reduce((a,x)=>a+x.p,0)} Punkte</b><br>${recs.map(x=>`${esc(x.t)} <span class="mut">+${x.p}</span>`).join('<br>')}</p>`:''}`}
 /* Bildschirm wach halten */
 let wake=null,wakeOn=ls.get('wake',false);
 async function keepAwake(say){if(!wakeOn){wake?.release();wake=null;return}
@@ -1072,7 +1072,8 @@ function finish(){const done=active.ex.map(e=>({id:e.id,sets:e.sets.filter(s=>s.
  if(!done.length){open(`<p>Hake zuerst mindestens einen Satz mit ✓ ab.</p>${close()}`);return}
  const w={id:'w'+uid(),type:'workout',name:active.name.trim()||'Workout',date:active.start,min:Math.max(1,Math.round((Date.now()-active.start)/60000)),ex:done};
  const tpl={id:'t'+uid(),type:'tpl',name:w.name,ex:active.ex.map(toTpl)};
- const prev=hist().find(x=>x.name===w.name),recs=w.ex.flatMap(e=>{if(timed(e.id))return[];const h=records(e.id),a=e.sets.filter(x=>!x.w),kg=Math.max(0,...a.map(x=>x.kg));return h.r&&kg>h.kg?[ex(e.id).n+': '+fmt(kg)+' kg']:[]});
+ const prev=hist().find(x=>x.name===w.name),recs=[...new Set(w.ex.map(e=>e.id))].flatMap(id=>{if(timed(id))return[];const h=recStand(id),a=w.ex.filter(e=>e.id===id).flatMap(e=>e.sets),art=rekord.best(h,a);if(!art)return[];
+  const s=a.filter(x=>rekord.art(h,x)===art).sort((x,y)=>y.kg-x.kg||y.r-x.r)[0];return[{p:rekord.PT[art],t:`${ex(id).n}: ${art==='kg'?fmt(s.kg)+' kg':(s.kg?fmt(s.kg)+' kg × ':'')+s.r+(s.kg?'':' Wiederholungen')}`}]});
  const old=items[active.tpl];if(old){tpl.id=old.id;tpl.pos=old.pos;tpl.name=old.name}
  put(w);active=null;saveActive();end=0;ls.set('end',0);view='hist';render();
  open(`${summary(w,prev,recs)}<button class="p w" id="yes">${old?`Vorlage „${esc(old.name)}“ aktualisieren`:'Als Vorlage speichern'}</button>${close()}`);$('#yes').onclick=()=>{put(tpl);dlg.close();render()}}

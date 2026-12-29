@@ -26,8 +26,19 @@ const extras = (() => {
 
   /* ================= Level: Punkte je Tag in S.xp, sie sinken nie ================= */
   const need = l => 50 * l * (l - 1);
-  function points(d, worked) {
-    let p = worked ? 50 : 0; const f = S.days[d] || [];
+  /* Rekordpunkte je Tag: pro Übung und Workout zählt nur der beste Rekord */
+  let recRaw = null, recPt = {};
+  function recPoints(W, iso) {
+    const raw = lsGet('wo_items') + lsGet('wo_names'); if (raw === recRaw) return recPt; recRaw = raw; recPt = {};
+    const names = wo('names', {}), H = {};
+    for (const w of [...W].reverse()) {
+      const by = {}; for (const e of w.ex) if (!names[e.id]?.[2]) (by[e.id] ||= []).push(...(e.sets || []));
+      for (const id in by) { const h = H[id] || rekord.leer(), p = rekord.PT[rekord.best(h, by[id])], d = iso(w.date); if (p) recPt[d] = (recPt[d] || 0) + p; H[id] = by[id].reduce((a, s) => rekord.dazu(a, s), h) }
+    }
+    return recPt;
+  }
+  function points(d, worked, rec) {
+    let p = (worked ? 50 : 0) + rec; const f = S.days[d] || [];
     if (f.length) p += 10;
     const e = S.profile && calculate(S.profile).e; if (e && f.reduce((a, x) => a + x.e, 0) >= e - .5) p += 15;
     if (waterTotal(d) >= waterGoal()) p += 10;
@@ -35,9 +46,9 @@ const extras = (() => {
     return p;
   }
   function xpSync() {
-    const { W, iso } = gymDay(today()), worked = new Set(W.map(w => iso(w.date))), t = today(); let ch = null;
+    const { W, iso } = gymDay(today()), worked = new Set(W.map(w => iso(w.date))), rec = recPoints(W, iso), t = today(); let ch = null;
     for (const d of new Set([...Object.keys(S.days), ...Object.keys(S.water), ...Object.keys(S.taken), ...worked])) {
-      if (d > t) continue; const p = points(d, worked.has(d)); if (p > (S.xp[d] || 0)) { S.xp[d] = p; ch = d }
+      if (d > t) continue; const p = Math.min(1000, points(d, worked.has(d), rec[d] || 0)); if (p > (S.xp[d] || 0)) { S.xp[d] = p; ch = d }
     }
     if (ch) save('xp', ch);
   }
@@ -83,8 +94,8 @@ const extras = (() => {
       b.append(el('span', v.l >= o.l ? o.i : '🔒'), o.n); if (v.l < o.l) { b.append(el('small', 'ab Level ' + o.l)); b.disabled = true } b.setAttribute('aria-pressed', v.l >= o.l && (o.slot ? head() === o.id : has(o.id))); grid.append(b);
     }
     const d = el('details'), ul = el('ul'); d.append(el('summary', 'So sammelst du Punkte'));
-    for (const t of ['Workout gemacht: 50', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5', 'Monats-Challenge geschafft: 150']) ul.append(el('li', t));
-    d.append(ul, 'Gezählt wird einmal pro Tag. Verlieren kannst du nichts, auch nicht an Pausentagen.');
+    for (const t of ['Workout gemacht: 50', '🏆 Rekord mit neuem Gewicht: 15', '🏆 Rekord mit mehr Wiederholungen: 5', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5', 'Monats-Challenge geschafft: 150']) ul.append(el('li', t));
+    d.append(ul, 'Gezählt wird einmal pro Tag, Rekorde einmal pro Übung und Workout. Verlieren kannst du nichts, auch nicht an Pausentagen.');
     inn.append(grid, d); c.replaceChildren(sc, inn);
   }
   const up = box('lvBox', '<div class="scene" id="lvArt" style="border-radius:18px"></div><div id="lvTxt" style="margin:12px 0"></div><div class="g"><button type="button" id="lvNo">Später</button><button type="button" class="p" id="lvYes">Anziehen</button></div>');

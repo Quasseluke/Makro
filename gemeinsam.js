@@ -1,6 +1,17 @@
 /* Makro und RepUp sind eine App: index.html ist die Hülle mit der Menüleiste, der Trainingsteil (repup/) läuft darin
    in einem Rahmen (Klasse "embed"). Hier: gemeinsames Gewicht, laufendes Workout, Umzug vom alten RepUp-Icon.
    Wird in beiden Seiten vor dem Hauptskript geladen, damit beide schon den abgeglichenen Stand lesen. */
+/* Rekorde für Level und Training, damit beide gleich zählen. Stand einer Übung: kg = schwerstes Gewicht, top = meiste
+   Wiederholungen damit, one = bestes geschätztes Maximum, r = meiste Wiederholungen überhaupt */
+self.rekord = {
+  PT: { kg: 15, r: 5, '': 0 },
+  leer: () => ({ kg: 0, top: 0, one: 0, r: 0 }),
+  max: s => s.r > 1 ? s.kg * (1 + s.r / 30) : s.kg,
+  dazu(h, s) { const k = +s.kg || 0, r = +s.r || 0; if (s.w || !r) return h; return { kg: Math.max(h.kg, k), top: k > h.kg ? r : k === h.kg ? Math.max(h.top, r) : h.top, one: Math.max(h.one, this.max({ kg: k, r })), r: Math.max(h.r, r) } },
+  /* 'kg' = neues Gewicht, 'r' = mehr Wiederholungen, '' = kein Rekord. Beim ersten Mal gibt es noch nichts zu schlagen */
+  art(h, s) { const k = +s.kg || 0, r = +s.r || 0; if (s.w || !r || !h.r) return ''; if (k > h.kg) return 'kg'; return k === h.kg && r > h.top || k && this.max({ kg: k, r }) > h.one + .001 ? 'r' : '' },
+  best(h, sets) { const a = sets.map(s => this.art(h, s)); return a.includes('kg') ? 'kg' : a.includes('r') ? 'r' : '' }
+};
 (() => {
   const inRep = /\/repup\//.test(location.pathname);
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
