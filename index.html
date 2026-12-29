@@ -177,7 +177,7 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 .card>h2:first-child{margin-top:4px}
 #remBox{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}#remMsg{margin:8px 0 0}#remMsg:empty{display:none}
 #copyBox{margin:14px 0 20px}#copyBox .row .undo{color:var(--ac)}
-.mac3{grid-template-columns:repeat(3,1fr);margin-top:10px}.mac3 input{border-bottom:3px solid var(--col);font-weight:700;text-align:center}#macSum{margin:4px 0 10px}#macMsg{margin:12px 0 0}#macMsg:empty{display:none}
+.mac3{grid-template-columns:repeat(3,1fr)}.mac3 span{display:block;text-align:center;margin-top:5px;font-weight:700;color:var(--col);min-height:1.4em}#macSeg{margin:10px 0;background:var(--bg)}.mac3 input{border-bottom:3px solid var(--col);font-weight:700;text-align:center}#macSum{margin:4px 0 10px}#macMsg{margin:12px 0 0}#macMsg:empty{display:none}
 </style>
 </head>
 <body>
@@ -294,7 +294,8 @@ header{gap:10px}header h1{flex:1;min-width:0;white-space:nowrap}#streak,header b
 <p class="mut" id="keyMsg" role="status"></p>
 <p class="mut">Er bleibt nur auf diesem Gerät. Fotos und Beschreibungen gehen zum Schätzen direkt an Anthropic, die Kosten laufen über dein API-Konto.</p></div>
 <div class="card" id="macBox"><b>Nährwerte selbst festlegen</b>
-<div class="g mac3"><label style="--col:var(--p)">Eiweiß (g)<input id="mE" type="number" inputmode="numeric" min="0"></label><label style="--col:var(--c)">Kohlenh. (g)<input id="mC" type="number" inputmode="numeric" min="0" placeholder="Rest"></label><label style="--col:var(--f)">Fett (g)<input id="mF" type="number" inputmode="numeric" min="0"></label></div>
+<div class="seg" id="macSeg" role="group" aria-label="Eingabe in"><button type="button" data-u="g">Gramm</button><button type="button" data-u="p">Prozent</button></div>
+<div class="g mac3"><label style="--col:var(--p)">Eiweiß<input id="mE" type="number" inputmode="numeric" min="0"><span id="mEx"></span></label><label style="--col:var(--c)">Kohlenh.<input id="mC" type="number" inputmode="numeric" min="0" placeholder="Rest"><span id="mCx"></span></label><label style="--col:var(--f)">Fett<input id="mF" type="number" inputmode="numeric" min="0"><span id="mFx"></span></label></div>
 <p class="mut" id="macSum"></p>
 <div class="g"><button type="button" class="p" id="macSave">Speichern</button><button type="button" id="macAuto">Automatisch</button></div>
 <p class="mut" id="macMsg" role="status"></p></div>
@@ -573,7 +574,7 @@ function calculate(p){
   if(p.own){goal=Math.max(min,Math.min(6000,p.own));notes.length=0;notes.push('Eigenes Ziel. Es passt sich nicht automatisch an.')}
   let e=Math.round(Math.min(p.kg,p.h-100)*(p.aim==='keep'?1.4:1.8)),f=Math.round(goal*0.28/9),c;
   /* eigene Nährwerte; leere Kohlenhydrate = Rest bis zum Kalorienziel */
-  const m=p.macros;if(m){e=m.e;f=m.f;if(m.c!=null)c=m.c;notes.push('Eigene Nährwerte'+(m.c==null?', Kohlenhydrate füllen den Rest auf.':'.'))}
+  const m=p.macros;if(m){const x=(v,k)=>m.pct?Math.round(goal*v/100/k):v;e=x(m.e,4);f=x(m.f,9);if(m.c!=null)c=x(m.c,4);else if(m.pct)c=x(100-m.e-m.f,4);notes.push('Eigene Nährwerte'+(m.c==null?', Kohlenhydrate füllen den Rest auf.':'.'))}
   c??=Math.max(0,Math.round((goal-4*e-9*f)/4));
   if(gymN)notes.push(`Gym: ${gymN} × 150 kcal pro Woche, also ${gymKcal} kcal pro Tag im Schnitt.`);
   return{goal,e,c,f,notes,need,min};
@@ -588,28 +589,47 @@ $('ownSave').onclick=()=>{
 };
 /* Nährwerte selbst festlegen */
 const macIn=()=>{const g=id=>$(id).value.trim()===''?null:Math.round(num(id));return{e:g('mE'),c:g('mC'),f:g('mF')}};
+let macPct=false;
 function macSum(){
-  const p=S.profile;if(!p)return;const {goal}=calculate(p),{e,c,f}=macIn();if(goal==null)return;
-  if(e==null||f==null){$('macSum').textContent='Eiweiß und Fett eintragen. Lässt du Kohlenhydrate leer, füllen sie den Rest auf.';return}
-  const base=4*e+9*f;
-  if(c==null){const r=Math.round((goal-base)/4);$('macSum').textContent=r<0?`Eiweiß und Fett ergeben schon ${base} kcal, dein Ziel sind ${goal}.`:`Kohlenhydrate: ${r} g, zusammen ${goal} kcal.`;return}
-  const k=base+4*c,d=k-goal;$('macSum').textContent=`Zusammen ${k} kcal`+(Math.abs(d)<=25?', passt zu deinem Ziel.':`, das sind ${Math.abs(d)} ${d>0?'mehr':'weniger'} als dein Ziel (${goal}).`);
+  const p=S.profile;if(!p)return;const {goal}=calculate(p),{e,c,f}=macIn(),set=(a,b,d)=>{$('mEx').textContent=a;$('mCx').textContent=b;$('mFx').textContent=d},say=t=>$('macSum').textContent=t;if(goal==null)return;
+  document.querySelectorAll('#macSeg button').forEach(b=>{const on=(b.dataset.u==='p')===macPct;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  if(e==null||f==null){set('','','');say('Eiweiß und Fett eintragen. Lässt du Kohlenhydrate leer, füllen sie den Rest auf.');return}
+  if(macPct){
+    const r=c??100-e-f,g=(v,k)=>v<0?'–':Math.round(goal*v/100/k)+' g',sum=e+f+(c??Math.max(0,r));set(g(e,4),g(r,4),g(f,9));$('mC').placeholder=Math.max(0,100-e-f);
+    say(sum>100?`Zusammen ${sum} %, das sind ${sum-100} % zu viel.`:sum<100?`Zusammen ${sum} %, es fehlen noch ${100-sum} %.`:`${c==null?`Kohlenhydrate: ${r} %. `:''}Zusammen 100 % von ${goal} kcal.`);return;
+  }
+  const base=4*e+9*f,rest=Math.round((goal-base)/4),cg=c??Math.max(0,rest),k=base+4*cg||1,pc=v=>Math.round(v/k*100);
+  const pe=pc(4*e),pf=pc(9*f);set(pe+' %',100-pe-pf+' %',pf+' %');$('mC').placeholder=Math.max(0,rest);
+  if(c==null){say(rest<0?`Eiweiß und Fett ergeben schon ${base} kcal, dein Ziel sind ${goal}.`:`Kohlenhydrate: ${rest} g, zusammen ${goal} kcal.`);return}
+  const d=k-goal;say(`Zusammen ${k} kcal`+(Math.abs(d)<=25?', passt zu deinem Ziel.':`, das sind ${Math.abs(d)} ${d>0?'mehr':'weniger'} als dein Ziel (${goal}).`));
 }
+/* umschalten und die Zahlen in den Feldern umrechnen */
+$('macSeg').onclick=ev=>{
+  const u=ev.target.dataset.u;if(!u||!S.profile||(u==='p')===macPct)return;
+  const {goal}=calculate(S.profile),m=macIn(),conv=(v,k)=>v==null?'':u==='p'?Math.round(v*k/goal*100):Math.round(goal*v/100/k);
+  macPct=u==='p';macDirty=true;$('mE').value=conv(m.e,4);$('mC').value=conv(m.c,4);$('mF').value=conv(m.f,9);$('mC').placeholder='Rest';$('macMsg').textContent='';macSum();
+};
 /* Felder nur füllen, solange niemand darin tippt */
 let macDirty=false;
 function macFill(){
   if(macDirty)return;const p=S.profile,q=calculate(p);if(q.goal==null)return;
-  $('mE').value=q.e;$('mF').value=q.f;$('mC').value=p.macros?.c??'';$('mC').placeholder=q.c;macSum();
+  const m=p.macros;macPct=!!m?.pct;
+  $('mE').value=m?m.e:q.e;$('mF').value=m?m.f:q.f;$('mC').value=m?.c??'';$('mC').placeholder=macPct?100-m.e-m.f:q.c;macSum();
 }
 for(const id of ['mE','mC','mF'])$(id).oninput=()=>{macDirty=true;$('macMsg').textContent='';macSum()};
 $('macSave').onclick=()=>{
   const p=S.profile;if(!p)return;const m=macIn(),{goal,min}=calculate(p),say=t=>$('macMsg').textContent=t;
   if(m.e==null||m.f==null||!(m.e>=0&&m.e<=500)||!(m.f>=0&&m.f<=400)||m.c!=null&&!(m.c>=0&&m.c<=1200))return say('Bitte Eiweiß und Fett eintragen und die Zahlen prüfen.');
+  if(macPct){
+    const sum=m.e+m.f+(m.c??0);
+    if(sum>100||m.c!=null&&sum!==100)return say(`Zusammen sind das ${sum} %. Es müssen genau 100 % sein. Tipp: Kohlenhydrate leer lassen.`);
+    m.pct=1;
+  }
   const base=4*m.e+9*m.f;
-  if(m.c==null&&base>goal)return say('Eiweiß und Fett sind zusammen mehr als dein Kalorienziel. Nimm weniger davon oder erhöh unten das Ziel.');
-  if(m.c!=null&&base+4*m.c<min-25)return say(`Zusammen wären das nur ${base+4*m.c} kcal. Für deine Angaben sollten es mindestens ${min} sein.`);
+  if(!macPct&&m.c==null&&base>goal)return say('Eiweiß und Fett sind zusammen mehr als dein Kalorienziel. Nimm weniger davon oder erhöh unten das Ziel.');
+  if(!macPct&&m.c!=null&&base+4*m.c<min-25)return say(`Zusammen wären das nur ${base+4*m.c} kcal. Für deine Angaben sollten es mindestens ${min} sein.`);
   p.macros=m;macDirty=false;save('profile');render();
-  say('Gespeichert.'+(m.f<p.kg*.5?' Das ist recht wenig Fett. Unter etwa 0,5 g pro kg Körpergewicht würde ich auf Dauer nicht gehen.':''));
+  say('Gespeichert.'+(calculate(p).f<p.kg*.5?' Das ist recht wenig Fett. Unter etwa 0,5 g pro kg Körpergewicht würde ich auf Dauer nicht gehen.':''));
 };
 $('macAuto').onclick=()=>{const p=S.profile;if(!p)return;delete p.macros;macDirty=false;save('profile');render();$('macMsg').textContent='Wird wieder automatisch berechnet.'};
 $('ownAuto').onclick=()=>{const p=S.profile;if(!p)return;delete p.own;save('profile');$('own').value='';render();save('goal');$('ownMsg').textContent='Wird wieder automatisch berechnet.'};
@@ -645,7 +665,7 @@ function render(){
     d.className='info';d.type='button';d.onclick=()=>{current={x,day};detail(x)};d.append(el('div',x.n),el('div',`${x.a} ${x.u||'g'} · ${Math.round(x.k)} kcal · E ${Math.round(x.e)} · K ${Math.round(x.c)} · F ${Math.round(x.f)}`,'mut'));
     b.setAttribute('aria-label',x.n+' löschen');b.onclick=()=>{items.splice(i,1);save('days',day);render()};r.append(el('span',emoji(x.n),'ico'),d,b);return r})]:[]}):[el('p','Noch nichts eingetragen.','mut')]));
   if(plan){$('ownBox').hidden=$('macBox').hidden=plan.goal==null;macFill();const box=$('plan');box.replaceChildren(el('h1',plan.goal?plan.goal+' kcal pro Tag':'Kein Kalorienziel'));
-    if(plan.goal)box.append(el('p',`Eiweiß ${plan.e} g · Kohlenhydrate ${plan.c} g · Fett ${plan.f} g`));
+    if(plan.goal)box.append(el('p',`Eiweiß ${plan.e} g · Kohlenhydrate ${plan.c} g · Fett ${plan.f} g`),el('p',(k=>{const a=Math.round(400*plan.e/k),b=Math.round(900*plan.f/k);return`${a} % · ${100-a-b} % · ${b} % deiner Kalorien`})(4*plan.e+4*plan.c+9*plan.f||1),'mut'));
     plan.notes.forEach(n=>box.append(el('p',n,'mut')))}
   copyBox();chart();quick();weekly();streak();
 }
@@ -1530,7 +1550,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-0908';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-29-0911';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
