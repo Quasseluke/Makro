@@ -56,47 +56,37 @@ const extras = (() => {
     const xp = Object.values(S.xp).reduce((a, v) => a + (+v || 0), 0) + 150 * Object.keys(S.badge).filter(k => /^c\d/.test(k)).length, l = Math.floor((1 + Math.sqrt(1 + xp / 12.5)) / 2);
     return { xp, l, from: need(l), to: need(l + 1) };
   }
-  const RANK = [[20, 'Avocado-Legende'], [15, 'Goldstück'], [12, 'Eisenkern'], [10, 'Hantelkönig'], [8, 'Kraftpaket'], [6, 'Stammgast'], [4, 'Gym-Avocado'], [2, 'Durchstarter'], [1, 'Frischling']];
-  /* slot: head hat immer genau ein Teil, alles andere lässt sich an- und ausziehen */
-  const OUT = [
-    { id: 'blue', slot: 'head', l: 1, i: '🔵', n: 'Stirnband blau' }, { id: 'red', slot: 'head', l: 2, i: '🔴', n: 'Stirnband rot' }, { id: 'belt', l: 3, i: '🥋', n: 'Gürtel' },
-    { id: 'shades', l: 4, i: '😎', n: 'Sonnenbrille' }, { id: 'gloves', l: 5, i: '🧤', n: 'Handschuhe' }, { id: 'cap', slot: 'head', l: 6, i: '🧢', n: 'Kappe' },
-    { id: 'medal', l: 7, i: '🏅', n: 'Medaille' }, { id: 'cape', l: 8, i: '🦸', n: 'Umhang' }, { id: 'crown', slot: 'head', l: 10, i: '👑', n: 'Krone' },
-    { id: 'gold', l: 12, i: '🏋️', n: 'Goldhantel' }, { id: 'skin', l: 15, i: '🌟', n: 'Goldene Avocado' }];
+  const RANK = [[30, 'Herrscher der Galaxie'], [28, 'Sternenreisende'], [25, 'Superstar'], [23, 'Himmelsstürmer'], [20, 'Avocado-Legende'], [15, 'Goldstück'], [12, 'Eisenkern'], [10, 'Hantelkönig'], [8, 'Kraftpaket'], [6, 'Stammgast'], [4, 'Gym-Avocado'], [2, 'Durchstarter'], [1, 'Frischling']];
+  const { OUT } = garderobe;
   const head = () => { const h = S.avo.head, o = OUT.find(x => x.id === h); return o && o.l <= level().l ? h : 'blue' };
-  const has = id => !!S.avo[id] && OUT.find(x => x.id === id).l <= level().l;
-  /* Liefert gymArt die Teile. Koordinaten wie im Körper: Mitte 512, oben 160, unten 846 */
-  function look() {
-    const h = head(), o = { face: typeof avocado === 'undefined' ? '' : avocado.face(), band: { blue: '#5b8cff', red: '#e5484d' }[h] || '', behind: '', front: '' };
-    if (has('cape')) o.behind = '<path d="M420 440Q250 640 196 872 340 936 512 912 684 936 828 872 774 640 604 440z" fill="#d6363b"/><path d="M420 440Q320 640 300 905M604 440Q704 640 724 905" fill="none" stroke="#a3252a" stroke-width="12"/>';
-    if (has('belt')) o.front += '<path d="M292 716Q512 792 732 716L712 790Q512 866 312 790z" fill="#7a4524"/><path d="M296 730Q512 806 728 730" fill="none" stroke="#a8683c" stroke-width="7"/><rect x="466" y="752" width="92" height="66" rx="12" fill="#f2c14e"/><rect x="486" y="770" width="52" height="30" rx="6" fill="#7a4524"/>';
-    if (has('medal')) o.front += '<path d="M424 500 512 598 600 500" fill="none" stroke="#e5484d" stroke-width="22" stroke-linejoin="round"/><circle cx="512" cy="630" r="52" fill="#f2c14e" stroke="#c98f1d" stroke-width="9"/><path d="M512 598l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#fff6d6"/>';
-    if (has('shades')) o.front += '<path d="M396 386H628" stroke="#15181d" stroke-width="16"/><path d="M408 382h94q4 72-47 72t-47-72zM522 382h94q4 72-47 72t-47-72z" fill="#15181d"/><path d="M428 396h26l-17 32zM542 396h26l-17 32z" fill="#fff" opacity=".5"/>';
-    if (h === 'cap') o.front += '<path d="M368 322Q372 142 512 138 652 142 656 322 512 272 368 322z" fill="#e5484d"/><path d="M512 288Q640 282 736 334 690 372 520 330z" fill="#a92c31"/><circle cx="512" cy="142" r="15" fill="#a92c31"/>';
-    if (h === 'crown') o.front += '<path d="M384 306 356 128 440 208 512 96 584 208 668 128 640 306Q512 262 384 306z" fill="#f2c14e" stroke="#c98f1d" stroke-width="8" stroke-linejoin="round"/><circle cx="512" cy="226" r="19" fill="#e5484d"/><circle cx="430" cy="246" r="13" fill="#5b8cff"/><circle cx="594" cy="246" r="13" fill="#5b8cff"/>';
-    if (has('gloves')) o.hand = '#e5484d';
-    if (has('gold')) { o.plate = '#c98f1d'; o.edge = '#ffe08a' }
-    if (has('skin')) { o.skin = '#d79a1e'; o.flesh = '#ffe89a'; o.limb = '#b57d12' }
-    return o;
+  /* Aus jeder Gruppe zählt höchstens ein Teil, auch wenn eine Sicherung mehrere anhat: das höchste */
+  const worn = g => g === 'head' ? head() : OUT.findLast(o => o.g === g && S.avo[o.id] && o.l <= level().l)?.id;
+  function wear(o, on = true) {
+    if (o.g === 'head') { S.avo.head = o.id; return save('avo', 'head') }
+    for (const x of OUT) if (x.g === o.g && (x === o || S.avo[x.id])) { S.avo[x.id] = x === o && on ? 1 : 0; save('avo', x.id) }
   }
+  /* Liefert gymArt die Teile, gemalt in garderobe.js */
+  const look = () => { const w = new Set(OUT.map(o => o.g)), on = new Set([...w].map(worn)); return garderobe.dress(o => on.has(o.id), typeof avocado === 'undefined' ? '' : avocado.face()) };
   const redraw = () => { gymKey = ''; gym() };
   $('v-me').querySelector('h1').insertAdjacentHTML('afterend', '<div class="card" id="avoCard"></div>');
-  let avoKey = '';
+  let avoKey = '', outAll = false;
   function avoCard() {
-    const v = level(), key = JSON.stringify([v, S.avo]); if (key === avoKey) return; avoKey = key;
+    const v = level(), key = JSON.stringify([v, S.avo, outAll]); if (key === avoKey) return; avoKey = key;
     const c = $('avoCard'), sc = el('div', null, 'scene'), inn = el('div', null, 'in'), bar = el('div', null, 'xpb'), i = el('i');
     sc.innerHTML = gymArt('curl'); sc.append(el('div', 'Deine Avocado', 'k'), el('div', 'Level ' + v.l, 't'), el('div', RANK.find(r => v.l >= r[0])[1], 'x'));
     i.style.width = (v.xp - v.from) / (v.to - v.from) * 100 + '%'; bar.append(i);
     const nx = OUT.find(o => o.l > v.l), grid = el('div', null, 'outs');
     inn.append(bar, el('div', `Noch ${de(v.to - v.xp)} Punkte bis Level ${v.l + 1}` + (nx ? ` · Nächstes Teil: ${nx.n} ab Level ${nx.l}` : ''), 'mut'));
-    for (const o of OUT) {
-      const b = btn('', () => { if (o.slot) S.avo.head = o.id; else S.avo[o.id] = S.avo[o.id] ? 0 : 1; save('avo', o.slot || o.id); avoCard(); redraw() });
-      b.append(el('span', v.l >= o.l ? o.i : '🔒'), o.n); if (v.l < o.l) { b.append(el('small', 'ab Level ' + o.l)); b.disabled = true } b.setAttribute('aria-pressed', v.l >= o.l && (o.slot ? head() === o.id : has(o.id))); grid.append(b);
+    const list = outAll ? OUT : OUT.slice(0, OUT.filter(o => o.l <= v.l).length + 3), hidden = OUT.length - list.length;
+    for (const o of list) {
+      const b = btn('', () => { wear(o, worn(o.g) !== o.id); avoCard(); redraw() });
+      b.append(el('span', v.l >= o.l ? o.i : '🔒'), o.n); if (v.l < o.l) { b.append(el('small', 'ab Level ' + o.l)); b.disabled = true } b.setAttribute('aria-pressed', worn(o.g) === o.id); grid.append(b);
     }
     const d = el('details'), ul = el('ul'); d.append(el('summary', 'So sammelst du Punkte'));
     for (const t of ['Workout gemacht: 50', '🏆 Rekord mit neuem Gewicht: 15', '🏆 Rekord mit mehr Wiederholungen: 5', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5', 'Monats-Challenge geschafft: 150']) ul.append(el('li', t));
     d.append(ul, 'Gezählt wird einmal pro Tag, Rekorde einmal pro Übung und Workout. Verlieren kannst du nichts, auch nicht an Pausentagen.');
-    inn.append(grid, d); c.replaceChildren(sc, inn);
+    inn.append(grid); if (hidden || outAll) { const m = btn(outAll ? 'Weniger anzeigen' : `Alle ${OUT.length} Teile bis Level ${OUT.at(-1).l} ansehen`, () => { outAll = !outAll; avoCard() }); m.style.cssText = 'width:100%;margin-top:10px'; inn.append(m) }
+    inn.append(d); c.replaceChildren(sc, inn);
   }
   const up = box('lvBox', '<div class="scene" id="lvArt" style="border-radius:18px"></div><div id="lvTxt" style="margin:12px 0"></div><div class="g"><button type="button" id="lvNo">Später</button><button type="button" class="p" id="lvYes">Anziehen</button></div>');
   function levelUp() {
@@ -106,7 +96,7 @@ const extras = (() => {
     $('lvArt').innerHTML = gymArt('push'); $('lvArt').append(el('div', 'Geschafft', 'k'), el('div', 'Level ' + v.l, 't'), el('div', RANK.find(r => v.l >= r[0])[1], 'x'));
     $('lvTxt').textContent = neu.length ? `Neu für deine Avocado: ${neu.map(o => o.i + ' ' + o.n).join(', ')}.` : 'Weiter so! Beim nächsten Teil sagen wir dir Bescheid.';
     $('lvYes').textContent = neu.length ? 'Anziehen' : 'Weiter'; $('lvNo').hidden = !neu.length;
-    $('lvYes').onclick = () => { for (const o of neu) { if (o.slot) S.avo.head = o.id; else if (o.id !== 'skin' || neu.length === 1) S.avo[o.id] = 1; save('avo', o.slot || o.id) } up.hidden = true; redraw(); avoCard() };
+    $('lvYes').onclick = () => { for (const o of neu) if (o.g !== 'skin' || neu.length === 1) wear(o); up.hidden = true; redraw(); avoCard() };
     $('lvNo').onclick = () => up.hidden = true; up.hidden = false;
   }
   const logo = document.querySelector('header .logo'); logo.style.cursor = 'pointer'; logo.onclick = () => show('me'); const lvb = el('span', '', 'lvb'); logo.append(lvb);
