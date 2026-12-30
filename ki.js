@@ -46,22 +46,24 @@ const ki = (() => {
     recipe: { t: '📖 Rezept einlesen', d: 'Fotografier ein Rezept oder nimm einen Screenshot. Es landet fertig mit Nährwerten in deinen Rezepten.', ph: 'Optional, z. B. für 4 Portionen', b: 'Rezept einlesen', w: 'Ich schreibe mit …', multi: 1,
       q: x => `Lies das Rezept auf den Fotos (gehören zusammen). Mengen genau übernehmen, nur die Nährwerte schätzen. Hinweis: ${JSON.stringify(x)}. Antworte nur mit einem JSON-Array mit genau einem Objekt: ${RF}. Ohne Rezept auf den Fotos: [].` }
   };
-  const kb = box('kiBox', '<h2 id="kiT"></h2><p class="mut" id="kiD"></p><div id="kiForm"><textarea id="kiX" rows="2" maxlength="300" aria-label="Wünsche"></textarea><button type="button" class="p" id="kiGo"></button><input type="file" id="kiF" accept="image/*" hidden></div><div id="kiOut" aria-live="polite"></div><button type="button" id="kiClose" style="margin-top:4px">Schließen</button>');
+  const kb = box('kiBox', '<h2 id="kiT"></h2><p class="mut" id="kiD"></p><div id="kiForm"><textarea id="kiX" rows="2" maxlength="300" aria-label="Wünsche"></textarea><div id="kiCam"></div><div class="g" id="kiSrc"><button type="button" class="p" id="kiOpen">📷 Kamera</button><button type="button" id="kiGal">🖼 Galerie</button></div><button type="button" class="p" id="kiGo" hidden></button></div><div id="kiOut" aria-live="polite"></div><button type="button" id="kiClose" style="margin-top:4px">Schließen</button>');
   let mode = 'fridge', job = 0;
-  function openMode(m) { mode = m; job++; const M = MODE[m]; $('kiT').textContent = M.t; $('kiD').textContent = M.d; $('kiX').value = ''; $('kiX').placeholder = M.ph; $('kiGo').textContent = '📷 Foto wählen'; $('kiF').multiple = !!M.multi; $('kiOut').replaceChildren(); $('kiForm').hidden = false; kb.hidden = false; kb.firstChild.scrollTop = 0 }
-  const close = () => { job++; kb.hidden = true }; $('kiClose').onclick = close; kb.onclick = e => { if (e.target === kb && $('kiOut').childElementCount === 0) close() };
-  $('kiGo').onclick = () => $('kiF').click();
+  /* Bis zu drei Fotos sammeln, dann erst losschicken. Klappt etwas nicht, sind sie noch da. */
+  const cam = foto.field($('kiCam'), { hint: 'Bis zu 3 Fotos, nah und gerade', ratio: '4/5', size: 2000, max: 3, onChange: l => { $('kiGo').hidden = !l.length; $('kiSrc').hidden = cam?.mode !== 'zu' } }); cam.over = true;
+  function openMode(m) { mode = m; job++; const M = MODE[m]; $('kiT').textContent = M.t; $('kiD').textContent = M.d; $('kiX').value = ''; $('kiX').placeholder = M.ph; cam.close(); $('kiGo').textContent = M.b; $('kiOut').replaceChildren(); $('kiForm').hidden = false; kb.hidden = false; kb.firstChild.scrollTop = 0 }
+  const close = () => { job++; cam.close(); kb.hidden = true }; $('kiClose').onclick = close; kb.onclick = e => { if (e.target === kb && $('kiOut').childElementCount === 0) close() };
+  $('kiOpen').onclick = () => cam.open(); $('kiGal').onclick = () => cam.gallery();
   const wait = t => { const w = el('div', null, 'kiw'); w.innerHTML = gymArt('head', true); w.append(el('span', t)); return w };
-  $('kiF').onchange = async ev => {
-    const files = [...ev.target.files].slice(0, 3); ev.target.value = ''; if (!files.length) return; const my = ++job, M = MODE[mode], m = mode;
-    $('kiForm').hidden = true; $('kiOut').replaceChildren(wait(M.w));
+  const pics = l => { const d = el('div', null, 'fth'); d.style.margin = '0 0 10px'; d.append(...l.map(b => { const w = el('div'), i = el('img'); i.src = b.u; i.alt = 'Dein Foto'; w.append(i); return w })); return d };
+  $('kiGo').onclick = async () => {
+    const imgs = [...cam.shots]; if (!imgs.length) return; cam.pause(); const my = ++job, M = MODE[mode], m = mode;
+    $('kiForm').hidden = true; $('kiOut').replaceChildren(pics(imgs), wait(M.w));
     try {
       if (!sample?.own) throw fail('Die KI ist ausgeschaltet. Trag deinen Schlüssel im Profil ein.');
-      let imgs; try { imgs = await Promise.all(files.map(f => shrink(f, m === 'fridge' ? 1280 : 2000))) } catch { throw fail('Das Foto konnte nicht gelesen werden.') }
       const r = await sample.json(M.q($('kiX').value.trim()), { images: imgs }); if (my !== job) return;
       const l = (Array.isArray(r) ? r : [r]).map(m === 'menu' ? okDish : okRecipe).filter(Boolean);
       if (!l.length) throw fail({ fridge: 'Ich konnte keine Lebensmittel erkennen. Geh näher ran oder mach mehr Licht.', menu: 'Ich konnte keine Speisekarte lesen. Fotografier sie gerade und nah.', recipe: 'Ich konnte kein Rezept erkennen. Fotografier es gerade und nah.' }[m]);
-      m === 'menu' ? showMenu(l) : showRecipes(l, m);
+      m === 'menu' ? showMenu(l) : showRecipes(l, m); $('kiOut').prepend(pics(imgs));
     } catch (e) { if (my !== job) return; $('kiOut').replaceChildren(el('p', err(e))); $('kiForm').hidden = false }
   };
   const str = (s, n) => typeof s === 'string' ? s.trim().slice(0, n) : '';

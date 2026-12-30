@@ -242,6 +242,7 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <div class="card" id="ai">
 <b>✨ KI-Erfassung</b>
 <textarea id="desc" rows="2" placeholder="z. B. 2 Eier, ein Vollkornbrot mit Butter" aria-label="Essen beschreiben"></textarea>
+<div id="mealCam"></div>
 <div id="aiTools"><div class="g"><button type="button" id="mic" hidden>🎤 Diktieren</button><button type="button" id="aiPhoto">📷 Foto</button></div>
 <p><button type="button" class="p" id="aiGo">Schätzen</button></p></div>
 <div id="bridge" hidden>
@@ -252,7 +253,6 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <button type="button" class="p" id="brPaste">3. Antwort einfügen</button>
 <textarea id="brText" rows="2" placeholder="Oder Antwort hier einfügen" aria-label="Antwort von Claude einfügen"></textarea>
 </details></div>
-<input type="file" id="meal" accept="image/*" capture="environment" hidden>
 <p class="mut" id="aiMsg" role="status"></p>
 <div id="aiSum"></div>
 <div id="aiList"></div>
@@ -269,7 +269,7 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <div class="card" id="item" hidden>
 <p class="mut" id="forCode" hidden></p>
 <button type="button" id="tabBtn">📷 Nährwerttabelle fotografieren</button>
-<input type="file" id="tab" accept="image/*" capture="environment" hidden>
+<div id="tabCam"></div>
 <textarea id="tabText" rows="2" placeholder="Text der Nährwerttabelle hier einfügen oder scannen" aria-label="Text der Nährwerttabelle"></textarea>
 <p class="mut" id="tabMsg" role="status"></p>
 <label>Name<input id="name"></label>
@@ -1150,7 +1150,7 @@ const MEALS=['Frühstück','Mittagessen','Abendessen','Snack'];
 let planMeal='Frühstück';
 const mealNow=()=>{if($('date').value>today())return planMeal;const h=new Date().getHours();return MEALS[h<11?0:h<15?1:h>=17&&h<22?2:3]};
 const unitOf=x=>x.u||(DRINK.test(x.n||'')&&!NODRINK.test(x.n||'')&&!(x.k/(x.a||100)>1)?'ml':'g');
-function pick(p,barcode=''){$('unit').value=unitOf(p);
+function pick(p,barcode=''){foto.table.close();foto.barcode();$('unit').value=unitOf(p);
   $('tabMsg').textContent='';$('tabText').value='';unitChosen=!!p.u;$('forCode').hidden=!barcode;$('forCode').textContent='Barcode '+barcode;$('meal_').value=mealNow();
   code=barcode;$('item').hidden=false;$('results').replaceChildren();
   $('name').value=p.n||'';for(const x of 'kecf')$(x).value=p[x]??'';$('por').value=p.por||'';$('amt').value=p.por||(p.k!=null&&p.n?pieceOf(p):100);preview();
@@ -1253,8 +1253,8 @@ function noCam(t){stop();$('scan').hidden=false;$('cam').hidden=true;$('scanPhot
 let fotoScan=false;try{fotoScan=localStorage.getItem('kal_scan')==='foto'}catch(_){}
 function setFotoScan(on){fotoScan=on;try{localStorage.setItem('kal_scan',on?'foto':'live')}catch(_){}$('scanFoto').checked=on;$('photoBtn').hidden=on;$('live').parentNode.style.gridTemplateColumns=on?'1fr':''}
 async function startScan(){
-  if(fotoScan){stop();return $('photo').click()}
-  if(stream||starting)return;
+  foto.barcode();if(fotoScan){stop();return $('photo').click()}
+  if(stream||starting)return;foto.pause();
   $('scan').hidden=false;$('cam').hidden=false;$('scanPhoto').hidden=true;scanSay('Kamera startet …');
   if(!window.zbarWasm)return noCam('Scanner konnte nicht laden. Mach ein Foto vom Barcode.');
   starting=true;
@@ -1300,10 +1300,10 @@ async function readPhoto(file){
 $('bcgo').onclick=()=>{stop();lookup($('bcin').value)};
 $('photoBtn').onclick=()=>$('photo').click();
 $('photo').onchange=async ev=>{
-  const file=ev.target.files[0];if(!file)return;say('Barcode wird gelesen …');
+  const file=ev.target.files[0];if(!file)return;say('');const st=foto.barcode(file);st('Foto ist da! Ich suche den Barcode …','w');
   try{stop();let hit;try{hit=await readPhoto(file)}catch(_){scanner=scanner||new Html5Qrcode('reader');hit=await scanner.scanFile(file,false);scanner.clear()}
-    lookup(hit)}
-  catch(_){say('Kein Barcode erkannt. Näher ran, gerade halten, gutes Licht.')}
+    st('✓ Barcode '+hit,'ok');lookup(hit)}
+  catch(_){st('Kein Barcode erkannt. Näher ran, gerade halten, gutes Licht.','bad')}
   ev.target.value='';
 };
 /* KI: Beschreibung oder Foto */
@@ -1458,16 +1458,18 @@ $('brPaste').onclick=async()=>{
 $('brText').onpaste=()=>setTimeout(()=>brTake($('brText').value));
 async function ai(image){
   if(busy)return;
-  const text=$('desc').value.trim();
+  const text=$('desc').value.trim(),cam=foto.meal;
+  /* Steht noch ein Foto da, gilt „Schätzen“ für Foto und Beschreibung zusammen */
+  image=image||cam.shots[0];
   if(!image&&!text)return aiSay('Beschreib dein Essen oder mach ein Foto.');
   if(!sample)return aiSay('Die KI ist hier nicht verfügbar. Öffne die App über den Link in Claude.');
-  busy=true;found=[];aiShow();aiSay('Die KI schaut sich das an …');
+  busy=true;found=[];aiShow();aiSay(image?'':'Die KI schaut sich das an …');if(image)cam.busy();
   try{
     const opts={};
-    if(image){if(!(await sample.limits()).images){aiSay('Fotos gehen hier nicht. Beschreib dein Essen.');return}opts.images=[image]}
+    if(image){if(!(await sample.limits()).images){aiSay('Fotos gehen hier nicht. Beschreib dein Essen.');cam.fail('Fotos gehen hier nicht.');return}opts.images=[image]}
     const l=await sample.json(mealPrompt(image,text),opts);
-    takeDishes(l);
-  }catch(e){aiSay(aiError(e))}finally{busy=false}
+    takeDishes(l);if(image){found.length?cam.done(`${dish||found[0].n}: ${Math.round(sumUp(found.map(part)).k)}\u00a0kcal`):cam.fail('Ich konnte kein Essen erkennen.')}
+  }catch(e){aiSay(aiError(e));if(image)cam.fail('Das hat nicht geklappt. Dein Foto ist noch da.')}finally{busy=false}
 }
 async function shrink(file,max=1280){
   const img=await createImageBitmap(file),k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
@@ -1475,13 +1477,12 @@ async function shrink(file,max=1280){
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85));
 }
 $('aiGo').onclick=()=>ai();
-$('aiPhoto').onclick=()=>$('meal').click();
-$('meal').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{ai(await shrink(f))}catch(_){aiSay('Das Foto konnte nicht gelesen werden.')}};
+$('aiPhoto').onclick=()=>busy?aiSay('Einen Moment, ich bin noch dran.'):foto.meal.open();
 $('aiAdd').onclick=()=>{
   const day=$('date').value,list=S.days[day]=S.days[day]||[];
   const items=found.map(part),t=sumUp(items);
   list.push(items.length>1?{n:dish||items[0].n+' & mehr',...t,a:Math.round(t.a),m:mealNow(),items}:{...items[0],m:mealNow()});
-  save('days',day);found=[];aiShow();aiSay('');$('desc').value='';show('today');
+  save('days',day);found=[];aiShow();aiSay('');$('desc').value='';foto.meal.close();show('today');
 };
 /* Nährwerttabelle aus Text lesen, ohne KI. Erkannter Text kommt zeilenweise oder spaltenweise an. */
 function readTable(t){
@@ -1519,14 +1520,13 @@ $('tabText').oninput=()=>{
 const tabSay=t=>$('tabMsg').textContent=t;
 $('tabBtn').onclick=()=>{
   if(!sample)return tabSay('Die KI ist hier nicht verfügbar. Bitte tipp die Werte ab.');
-  $('tab').click();
+  if(!busy)foto.table.open();
 };
-$('tab').onchange=async ev=>{
-  const file=ev.target.files[0];ev.target.value='';if(!file||busy)return;
-  const my=seq;busy=true;tabSay('Tabelle wird gelesen …');
+async function readTab(file){
+  if(busy)return;const cam=foto.table,my=seq;busy=true;tabSay('');cam.busy();
   try{
-    if(!(await sample.limits()).images)return tabSay('Fotos gehen hier nicht. Bitte tipp die Werte ab.');
-    const r=await sample.json(`Lies die Nährwerttabelle auf dem Foto ab. Nur ablesen, nichts schätzen. Antworte nur mit JSON: n (Produktname, nur wenn er auf dem Foto steht, sonst ""), k (kcal, nicht kJ), e (Eiweiß g), c (Kohlenhydrate g), f (Fett g), z (davon Zucker g), b (Ballaststoffe g), por (Portionsgröße in g oder ml, falls angegeben), alles pro 100 g oder 100 ml. Was nicht lesbar ist, ist null.`,{images:[await shrink(file)]});
+    if(!(await sample.limits()).images){cam.fail('Fotos gehen hier nicht.');return tabSay('Bitte tipp die Werte ab.')}
+    const r=await sample.json(`Lies die Nährwerttabelle auf dem Foto ab. Nur ablesen, nichts schätzen. Antworte nur mit JSON: n (Produktname, nur wenn er auf dem Foto steht, sonst ""), k (kcal, nicht kJ), e (Eiweiß g), c (Kohlenhydrate g), f (Fett g), z (davon Zucker g), b (Ballaststoffe g), por (Portionsgröße in g oder ml, falls angegeben), alles pro 100 g oder 100 ml. Was nicht lesbar ist, ist null.`,{images:[file]});
     if(my!==seq)return;
     const got=[];for(const x of 'kecf')$(x).value='';
     for(const x of ['k','e','c','f','z','b']){
@@ -1535,11 +1535,11 @@ $('tab').onchange=async ev=>{
     }
     if(!$('name').value&&r?.n)$('name').value=String(r.n).slice(0,80);
     if(Number(r?.por)>0&&Number(r.por)<=2000){$('por').value=Number(r.por);$('amt').value=Number(r.por)}
-    $('item').querySelector('details').open=true;preview();
+    $('item').querySelector('details').open=true;preview();got.length===4?cam.done('Alle Werte gelesen'):cam.fail(got.length?'Nicht alles lesbar':'Ich konnte keine Tabelle lesen.');
     tabSay(got.length===4?'Gelesen. Vergleich die Werte, gib ggf. einen Namen ein und tipp auf „Nur Produkt speichern“.':'Nicht alles lesbar. Ergänz die leeren Felder oder mach ein schärferes Foto.');
-  }catch(e){tabSay(e?.info?e.info+' Du kannst die Werte auch abtippen.':e?.code==='rate_limited'?'Limit erreicht. Bitte tipp die Werte von der Packung ab.':'Lesen hat nicht geklappt. Bitte tipp die Werte ab.')}
+  }catch(e){if(my!==seq)return;cam.fail('Das hat nicht geklappt. Dein Foto ist noch da.');tabSay(e?.info?e.info+' Du kannst die Werte auch abtippen.':e?.code==='rate_limited'?'Limit erreicht. Bitte tipp die Werte von der Packung ab.':'Lesen hat nicht geklappt. Bitte tipp die Werte ab.')}
   finally{busy=false}
-};
+}
 $('manual').onclick=()=>{seq++;pick({});$('item').querySelector('details').open=true};
 $('keep').onclick=async()=>{
   const n=$('name').value.trim(),v={};for(const x of 'kecf')v[x]=num(x);
@@ -1557,7 +1557,7 @@ $('add').onclick=()=>{
   const day=$('date').value,key=code||'n_'+n.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'_').slice(0,60);
   if(!extra.recipe&&(code||extra.n!==n||[...'kecf'].some(x=>extra[x]!==v[x])||num('por')>0&&num('por')!==extra.por)){S.products[key]={n,...v,u:$('unit').value,...(num('por')>0&&{por:num('por')})};save('products',key)}
   (S.days[day]=S.days[day]||[]).push({n,a,u:$('unit').value,m:$('meal_').value,z:v.z==null?undefined:v.z*a/100,b:v.b==null?undefined:v.b*a/100,k:v.k*a/100,e:v.e*a/100,c:v.c*a/100,f:v.f*a/100});save('days',day);
-  $('item').hidden=true;$('q').value='';say('');show('today');
+  $('item').hidden=true;foto.table.close();$('q').value='';say('');show('today');
 };
 $('wSave').onclick=()=>{const w=num('w');if(!(w>=20&&w<=400))return;const d=today();S.weights[d]=w;save('weights',d);$('w').value='';render()};
 $('date').onchange=()=>{if(!$('date').value)$('date').value=today();render()};
@@ -1714,14 +1714,14 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-29-1905';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-30-0915';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const v=(await r.text()).trim();if(!/^[\w-]{4,40}$/.test(v)||v===VERSION)return;
     if(new URLSearchParams(location.search).get('v')===v)return;
-    const idle=!$('v-today').hidden&&$('sForm').hidden&&$('detail').hidden&&$('sheet').hidden&&$('planBox').hidden&&!document.querySelector('.ovl:not([hidden])')&&!(+wo('end',0)>Date.now());
+    const idle=!$('v-today').hidden&&$('sForm').hidden&&$('detail').hidden&&$('sheet').hidden&&$('planBox').hidden&&!found.length&&!foto.meal.shots.length&&!document.querySelector('.ovl:not([hidden])')&&!(+wo('end',0)>Date.now());
     if(idle)location.replace(location.pathname+'?v='+v);
   }catch(_){}
 }
@@ -1733,7 +1733,8 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 <script src="extras.js?v=2026-12-29-1905"></script>
 <script src="avocado.js?v=2026-12-29-1530"></script>
 <script src="heute.js?v=2026-12-29-1530"></script>
-<script src="ki.js?v=2026-12-29-1530"></script>
+<script src="foto.js?v=2026-12-30-0915"></script>
+<script src="ki.js?v=2026-12-30-0915"></script>
 <script src="unterwegs.js?v=2026-12-29-1530"></script>
 <script src="jahr.js?v=2026-12-29-1720"></script>
 <script src="zuhause.js?v=2026-12-29-1905"></script>
