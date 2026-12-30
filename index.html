@@ -394,7 +394,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:NaN};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-let S={room:{},home:{},vor:{},plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
+let S={gym:{},room:{},home:{},vor:{},plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
@@ -1697,7 +1697,7 @@ if(!window.claude?.use){
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
 /* Sicherung: alles außer dem KI-Schlüssel. Laden ergänzt und überschreibt Gleiches, löscht aber nichts. */
-const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal','home','vor','room'],bkSay=t=>$('bkMsg').textContent=t;
+const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal','home','vor','room','gym'],bkSay=t=>$('bkMsg').textContent=t;
 const backup=()=>JSON.stringify({app:'makro',v:1,date:today(),data:Object.fromEntries([...PARTS,'profile','goal'].map(k=>[k,S[k]])),training:{items:Object.values(wo('items',{})),rest:wo('rest',90),step:wo('step',5)}});
 /* Workouts aus einer Sicherung ergänzen, auch aus alten RepUp-Sicherungen */
 const woList=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id)&&['workout','tpl','ex','body','seed','cfg','goal'].includes(x.type)):[];
@@ -1721,7 +1721,7 @@ async function bkRead(t){
   const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
   const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
     products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
-    room:(k,v)=>/^[a-z]{1,8}$/.test(k)&&typeof v==='string'&&/^[a-z]{0,10}$/.test(v),supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=1000,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
+    gym:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||obj(v)&&['x','z','r'].every(q=>fin(v[q])&&v[q]>=0&&v[q]<=2000)),room:(k,v)=>/^[a-z]{1,8}$/.test(k)&&typeof v==='string'&&/^[a-z]{0,10}$/.test(v),supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=1000,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
     recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
   for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
   if(obj(d.profile)&&['age','h','kg','steps'].every(k=>fin(d.profile[k]))){S.profile=d.profile;await save('profile')}
@@ -1736,7 +1736,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-30-0935';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-30-1326';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1753,12 +1753,12 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 </script>
 <script src="garderobe.js?v=2026-12-29-1815"></script>
 <script src="extras.js?v=2026-12-29-1905"></script>
-<script src="avocado.js?v=2026-12-29-1530"></script>
+<script src="avocado.js?v=2026-12-30-1326"></script>
 <script src="heute.js?v=2026-12-29-1530"></script>
 <script src="foto.js?v=2026-12-30-0935"></script>
 <script src="ki.js?v=2026-12-30-0935"></script>
 <script src="unterwegs.js?v=2026-12-30-0935"></script>
 <script src="jahr.js?v=2026-12-29-1720"></script>
-<script src="zuhause.js?v=2026-12-29-1905"></script>
+<script src="zuhause.js?v=2026-12-30-1326"></script>
 </body>
 </html>

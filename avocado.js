@@ -100,7 +100,7 @@ header .logo svg.hd{width:100%;height:100%;border-radius:inherit}
     try {
       await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); const c = await caches.open('makro-1'), D = rep.contentDocument, base = location.origin + location.pathname, R = base + 'repup/';
       const src = d => [...d?.querySelectorAll('script[src]') || []].map(s => s.src).filter(u => u.startsWith(base)), fig = D?.documentElement.innerHTML.match(/fig3d\.js\?v=\w+/)?.[0];
-      const l = [base, R, ...src(document), ...src(D), base + 'bls.csv', base + 'manifest.webmanifest', base + 'avocado.svg', base + 'avocado-180.png', base + 'avocado-192.png', ...fig ? [R + fig, R + 'body.bin?v=1'] : []];
+      const l = [base, R, ...src(document), ...src(D), ...typeof zuhause === 'undefined' ? [] : [base + zuhause.SRC], base + 'bls.csv', base + 'manifest.webmanifest', base + 'avocado.svg', base + 'avocado-180.png', base + 'avocado-192.png', ...fig ? [R + fig, R + 'body.bin?v=1'] : []];
       let bad = 0; for (const u of new Set(l)) if (!await c.match(u)) try { await c.add(u) } catch { bad++ }
       ready.textContent = bad ? '' : '✓ Startet auch ohne Internet';
     } catch (e) { console.warn('Offline-Vorrat nicht angelegt', e) }

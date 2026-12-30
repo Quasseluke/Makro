@@ -1,8 +1,13 @@
 /* Zuhause der Avocado im Profil: ihr eigenes Gym zum Einrichten und der Level-Weg.
-   Wird nach extras.js, garderobe.js und avocado.js geladen. Eingerichtet wird in S.room = {platz: teil}, '' = leer. */
+   Wird nach extras.js, garderobe.js und avocado.js geladen. Wände, Boden und Wandplätze stehen in S.room = {platz: teil}, '' = leer.
+   Alles, was auf dem Boden steht, in S.gym = {teil: {x, z, r} oder 0}. Gemalt wird es in 3D von gym3d.js (Quelle in gym3d-src/),
+   geladen erst, wenn man das Profil öffnet. Kann ein Gerät kein 3D, bleibt das flache Bild. */
 const zuhause = (() => {
   const css = document.createElement('style');
-  css.textContent = `#avoCard .raum{position:relative;display:block}#avoCard .raum>svg{display:block;width:100%;height:auto}#avoCard .raum button{position:absolute;left:12%;top:42%;width:48%;height:54%;background:none!important;border:0!important;padding:0}
+  css.textContent = `#gymStage{position:relative;height:330px;background:linear-gradient(#1b2350,#0e1226);overflow:hidden}#gymStage .raum{position:absolute;inset:0;display:flex;justify-content:center;overflow:hidden}#gymStage.da .raum{display:none}#gymStage .chip,#gymEd .chip{position:absolute;z-index:2;background:#0b0d10c4;color:#fff;border-radius:99px;padding:7px 13px;font-weight:700;font-size:.84rem;pointer-events:none}#gymStage>button{position:absolute;z-index:2;right:10px;top:10px;width:44px;height:44px;padding:0;border-radius:50%;background:#0b0d10b8!important;border:0!important}#gymStage .sagt{left:0;top:0;max-width:200px;width:max-content;z-index:3}
+#gymBox{padding:0;background:#0b0d10;flex-direction:column;align-items:center;justify-content:flex-start}#gymTop{width:100%;max-width:560px;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}#gymTop b{flex:1;font-size:1.15rem}#gymTop button{width:auto;padding:10px 14px;font-size:.88rem}#gymEd{position:relative;flex:1;min-height:0;width:100%;max-width:560px;background:linear-gradient(#1b2350,#0e1226);overflow:hidden}#gymSel{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;z-index:3}#gymSel[hidden]{display:none}#gymSel button{padding:12px 6px;font-size:.9rem}#gymMsg{left:50%;top:10px;transform:translateX(-50%);max-width:92%;width:max-content;text-align:center;border-radius:18px!important}
+#gymTabs{display:flex;gap:7px;overflow-x:auto;width:100%;max-width:560px;padding:11px 12px 0;scrollbar-width:none;flex:none}#gymTabs button{width:auto;flex:none;padding:9px 14px;border-radius:99px;font-size:.86rem}#gymTabs button[aria-pressed=true]{background:var(--ac)!important;border-color:var(--ac)!important;color:#fff}#gymList{display:flex;gap:9px;overflow-x:auto;width:100%;max-width:560px;padding:11px 12px calc(14px + env(safe-area-inset-bottom));flex:none;scrollbar-width:none;overscroll-behavior-x:contain}#gymList button{flex:none;width:104px;padding:7px 6px 9px;border-radius:18px;font-size:.78rem;line-height:1.25;display:flex;flex-direction:column;align-items:center;gap:5px;white-space:normal}#gymList button[aria-pressed=true]{border-color:var(--ac)!important;box-shadow:inset 0 0 0 1px var(--ac)}#gymList .bd{width:100%;height:74px;border-radius:13px;background:linear-gradient(#5661ad,#39417c);display:grid;place-items:center;font-size:2rem;overflow:hidden}#gymList img{width:74px;height:74px;display:block}#gymList small{color:var(--mut);font-weight:600;font-size:.7rem}#gymList button.zu .bd{opacity:.45;filter:saturate(.35)}#gymBtn{margin:0 0 16px}
+#avoCard .raum{position:relative;display:block}#avoCard .raum>svg{display:block;width:100%;height:auto}#avoCard .raum button{position:absolute;left:12%;top:42%;width:48%;height:54%;background:none!important;border:0!important;padding:0}
 .sagt{position:absolute;left:50%;top:36%;max-width:44%;background:#fff;color:#15181d;border-radius:16px;padding:8px 12px;font-weight:700;font-size:.86rem;line-height:1.25;animation:up .25s;pointer-events:none}.sagt::after{content:'';position:absolute;left:14px;bottom:-5px;width:13px;height:13px;background:#fff;transform:rotate(45deg);border-radius:3px}
 .lvrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.lvrow b{font-size:1.5rem;font-weight:900;font-style:italic;text-transform:uppercase}.lvrow span{color:var(--mut);font-size:.88rem;text-align:right}
 #avoCard .weg{width:100%;padding:0;margin:10px 0 14px;overflow:hidden;text-align:left;border-radius:18px;line-height:1.35}#avoCard .weg svg{display:block;width:100%;height:auto}#avoCard .weg div{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;font-size:.86rem;font-weight:600}#avoCard .weg i{font-style:normal;color:var(--ac);white-space:nowrap}
@@ -32,6 +37,7 @@ const zuhause = (() => {
     ['ziegel', 'wand', '🧱', 'Ziegel', 'n', 15, wall('#a4553f', '#5a2c20', `<path d="${Array.from({ length: 13 }, (_, r) => `M0 ${r * 25}H358` + Array.from({ length: 8 }, (_, c) => `M${c * 50 + (r % 2) * 25} ${r * 25}v25`).join('')).join('')}" stroke="#c98a74" stroke-width="2.500" fill="none" opacity=".6"/>`)],
     ['gold', 'wand', '✨', 'Goldwand', 'level', 25, wall('#b98620', '#6b4a0c', '<path d="' + Array.from({ length: 10 }, (_, i) => `M${i * 40} 0V306`).join('') + '" stroke="#f2cf72" stroke-width="7" opacity=".45"/>')],
     ['holz', 'boden', '🟫', 'Holz', '', 0, '<path d="M0 322H358V400H0z" fill="#8a5f3d"/><path d="M0 342H358M0 368H358M70 322 46 400M150 322 142 400M230 322 240 400M300 322 322 400" stroke="#734c2e" stroke-width="3"/>'],
+    ['beton', 'boden', '⬜', 'Garagenboden', '', 0, '<path d="M0 322H358V400H0z" fill="#8f949e"/><path d="M0 356H358M120 322 92 400M240 322 262 400" stroke="#767b86" stroke-width="3"/>'],
     ['gummi', 'boden', '⬛', 'Gummimatten', 'n', 5, '<path d="M0 322H358V400H0z" fill="#2b2f38"/><path d="M0 356H358M90 322 60 400M180 322V400M270 322 300 400" stroke="#4a5160" stroke-width="3"/><g fill="#5b8cff" opacity=".7"><circle cx="40" cy="338" r="1.800"/><circle cx="126" cy="346" r="1.800"/><circle cx="214" cy="334" r="1.800"/><circle cx="318" cy="348" r="1.800"/><circle cx="250" cy="384" r="1.800"/></g>'],
     ['schach', 'boden', '🏁', 'Schachbrett', 'level', 6, '<path d="M0 322H358V400H0z" fill="#e8ebf2"/><path d="' + [[322, 342, 1.06], [342, 368, 1.2], [368, 400, 1.36]].map(([y, z], r) => Array.from({ length: 12 }, (_, i) => (i + r) % 2 ? '' : (a => { const f = (i, y) => 179 + (i - 6) * 40 * (1 + (y - 322) / 160); return `M${f(i, y)} ${y}H${f(i + 1, y)}L${f(i + 1, z)} ${z}H${f(i, z)}z` })()).join('')).join('') + '" fill="#3a4152"/>'],
     ['satz', 'bild', '🟥', 'Noch ein Satz', '', 0, poster('#e5484d', words(['NOCH', 'EIN', 'SATZ!'], 144, 15))], ['avo', 'bild', '🥑', 'Avocado', 'n', 3, poster('#f6ecd2', '<g transform="translate(227 153) scale(.09) translate(-512 -503)"><path d="M512 160c-84 0-124 84-150 172-24 82-88 134-88 256 0 150 106 258 238 258s238-108 238-258c0-122-64-174-88-256-26-88-66-172-150-172z" fill="#3c8230"/><path d="M512 206c-60 0-88 66-110 142-26 88-84 136-84 238 0 126 86 214 194 214s194-88 194-214c0-102-58-150-84-238-22-76-50-142-110-142z" fill="#d6ec86"/><circle cx="512" cy="655" r="98" fill="#96603a"/></g>')],
@@ -50,7 +56,15 @@ const zuhause = (() => {
   ].map(([id, s, i, n, f, z, art]) => ({ id, s, i, n, f, z, art }));
   const UNIT = { n: ['Workout', 'Workouts'], rec: ['Rekord', 'Rekorde'], streak: ['Tag Serie', 'Tage Serie'], water: ['Mal Wasserziel', 'Mal Wasserziel'], prot: ['Mal Eiweißziel', 'Mal Eiweißziel'] };
   const stats = () => ({ ...avocado.facts(), level: extras.level().l }), free = (x, F) => !x.f || F[x.f] >= x.z;
-  const inRoom = s => { const v = S.room[s]; return v === '' ? null : ROOM.find(x => x.s === s && x.id === v) || ROOM.find(x => x.s === s && !x.f) || null };
+  /* Alles, was auf dem Boden steht: [Kennung, Reiter, Zeichen, Name, was zählt, wie viel]. Maße und Bauplan in gym3d-src/geraete.js */
+  const GEAR = [
+    ['bank', 'geraet', '🛏️', 'Hantelbank', '', 0], ['yoga', 'geraet', '🧘', 'Trainingsmatte', '', 0], ['rack', 'geraet', '🏋️', 'Kniebeugen-Rack', 'n', 3], ['platte', 'geraet', '🪨', 'Hebeplattform', 'n', 6], ['latzug', 'geraet', '💪', 'Latzug', 'n', 10], ['kabel', 'geraet', '🪢', 'Kabelzug', 'n', 15], ['presse', 'geraet', '🦵', 'Beinpresse', 'n', 20], ['boxsack', 'geraet', '🥊', 'Boxsack', 'n', 25], ['lauf', 'geraet', '🏃', 'Laufband', 'level', 8], ['ringe', 'geraet', '⭕', 'Turnringe', 'level', 9],
+    ['klein', 'hantel', '🏋️', 'Kleiner Ständer', '', 0], ['kugel', 'hantel', '🔔', 'Kettlebells', 'n', 12], ['gross', 'hantel', '💪', 'Großer Ständer', 'n', 30], ['golden', 'hantel', '🌟', 'Goldständer', 'rec', 30],
+    ['rot', 'deko', '🔴', 'Roter Teppich', '', 0], ['kaktus', 'deko', '🌵', 'Kaktus', '', 0], ['ball', 'deko', '🟢', 'Gymnastikball', 'n', 2], ['welle', 'deko', '🔵', 'Blauer Teppich', 'rec', 5], ['kern', 'deko', '🥑', 'Avocado-Teppich', 'prot', 10], ['topf', 'deko', '🪴', 'Topfpflanze', 'water', 5], ['palme', 'deko', '🌴', 'Palme', 'water', 30], ['shaker', 'deko', '🥤', 'Shake', 'prot', 5], ['radio', 'deko', '📻', 'Radio', 'rec', 3], ['eisbad', 'deko', '🛁', 'Eisbad', 'water', 20], ['kroete', 'deko', '🐢', 'Schildkröte', 'level', 7], ['katze', 'deko', '🐈', 'Katze', 'streak', 14], ['papagei', 'deko', '🦜', 'Papagei', 'n', 60], ['hund', 'deko', '🐕', 'Hund', 'level', 20]
+  ].map(([id, tab, i, n, f, z]) => ({ id, tab, i, n, f, z })), WALLS = ['wand', 'boden', 'bild', 'regal', 'ecke'];
+  /* Ohne eigene Wahl wächst der Raum mit dem Level: von der Garage bis zum Luxus-Gym */
+  const auto = s => { const l = extras.level().l, i = l < 5 ? 0 : l < 10 ? 1 : l < 18 ? 2 : l < 25 ? 3 : 4; return { wand: ['ziegel', 'blau', 'blau', 'nacht', 'gold'][i], boden: ['beton', 'gummi', 'holz', 'gummi', 'holz'][i] }[s] };
+  const inRoom = s => { const v = S.room[s] ?? auto(s); return v === '' ? null : ROOM.find(x => x.s === s && x.id === v) || ROOM.find(x => x.s === s && !x.f) || null };
   function clock() { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) * 30, m = d.getMinutes() * 6; return `<circle cx="306" cy="150" r="32" fill="#f2f3f5" stroke="#20242c" stroke-width="6"/><g stroke="#20242c" stroke-linecap="round"><path d="M306 150V134" stroke-width="5" transform="rotate(${h} 306 150)"/><path d="M306 150V127" stroke-width="3.500" transform="rotate(${m} 306 150)"/></g>` }
   let pose = 'push', talk = 0;
   function roomSvg() {
@@ -121,7 +135,7 @@ const zuhause = (() => {
   }
 
   /* ================= Karte im Profil ================= */
-  let key = '', tab = 'kleid', all = false, slot = 'wand';
+  let key = '', all = false, slot = 'wand';
   function clothes(v) {
     const g = el('div', null, 'outs'), l = all ? OUT : OUT.slice(0, OUT.filter(o => o.l <= v.l).length + 3), r = [g];
     for (const o of l) { const b = btn('', () => { extras.wear(o, extras.worn(o.g) !== o.id); card(); extras.redraw() }); b.append(el('span', v.l >= o.l ? o.i : '🔒'), o.n); if (v.l < o.l) { b.append(el('small', 'ab Level ' + o.l)); b.disabled = true } b.setAttribute('aria-pressed', extras.worn(o.g) === o.id); g.append(b) }
@@ -135,20 +149,63 @@ const zuhause = (() => {
     }
     return [p, g, el('p', `${own} von ${ROOM.length} Sachen freigeschaltet. ${must ? '' : 'Nochmal tippen räumt den Platz leer. '}Durchs Fenster siehst du den Hintergrund aus der Kleidung.`, 'mut')];
   }
+  /* ---------- 3D ---------- */
+  const SRC = 'gym3d.js?v=2026-12-30-1326', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { const z = G.zoom(); near.textContent = z > 1.3 ? '↔︎' : '🔍'; near.setAttribute('aria-label', z > 1.3 ? 'Ganzes Gym zeigen' : 'Näher ran') }); stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = true; near.setAttribute('aria-label', 'Näher ran');
+  let G = null, job = null, flat = false;
+  const own = F => new Set(GEAR.filter(x => free(x, F)).map(x => x.id)), wears = () => new Set([...new Set(OUT.map(o => o.g))].map(extras.worn).filter(Boolean));
+  /* Heute dran: laufendes oder fertiges Training von heute, sonst die Vorlage für heute */
+  function jobs() { const { act, done, sel, names, rest } = gymDay(today()), l = act?.ex || done[0]?.ex || (rest ? null : sel?.ex) || []; return l.map(e => ({ id: e.id, name: names[e.id]?.[0]?.replace(/ *\([^)]*\)$/, '') })).filter(j => j.name) }
+  const state = () => { const on = wears(), F = stats(), pick = s => inRoom(s)?.id || ''; return { level: F.level, on, view: ['beach', 'city', 'space'].find(x => on.has(x)) || 'berge', room: Object.fromEntries(WALLS.map(s => [s, pick(s)])), gym: { ...S.gym }, free: own(F), wish: [S.room.matte ?? 'rot', S.room.pflanze ?? 'kaktus', S.room.extra, S.room.tier, S.room.hantel].filter(Boolean), jobs: jobs(), calm: calm.matches } };
+  function keep(g) { if (!Object.keys(g).length) { for (const k of Object.keys(S.gym)) { delete S.gym[k]; save('gym', k) } return } for (const k in g) if (JSON.stringify(S.gym[k]) !== JSON.stringify(g[k])) { S.gym[k] = g[k] ? { ...g[k] } : 0; save('gym', k) } }
+  const NAMES = Object.fromEntries(GEAR.map(x => [x.id, x]));
+  function bubble(x, y) { if (stage.contains(G.el)) { stage.querySelector('.sagt')?.remove(); const b = el('div', SAY[talk++ % SAY.length], 'sagt'); stage.append(b); b.style.left = Math.max(8, Math.min(stage.clientWidth - b.offsetWidth - 8, x - 22)) + 'px'; b.style.top = Math.max(8, y - b.offsetHeight - 14) + 'px'; setTimeout(() => b.remove(), 2600) } }
+  function load() {
+    if (G || job || flat || $('v-me').hidden && gymBox.hidden) return job; return job = import(new URL(SRC, location.href.split(/[?#]/)[0]).href).then(m => {
+      try { G = m.create({ ...state(), onJob: n => { chip.textContent = '🏋️ ' + n; chip.hidden = !n }, onAvo: bubble, onChange: keep, onSelect: picked, onLost: () => { flat = true; G = null; stage.classList.remove('da'); chip.hidden = near.hidden = true; gymBox.hidden = true; key = ''; card() } }) } catch (e) { console.info('3D geht hier nicht', e?.message); flat = true; return }
+      G.mount(stage); stage.classList.add('da'); near.hidden = false;
+    }).catch(e => console.info('3D-Datei nicht geladen', e?.message)).finally(() => { job = null; if (flat) { key = ''; card() } });
+  }
+
+  /* ---------- Einrichten ---------- */
+  const gymBox = el('div', null, 'ovl'); gymBox.id = 'gymBox'; gymBox.hidden = true; gymBox.setAttribute('role', 'dialog'); gymBox.setAttribute('aria-modal', 'true'); gymBox.setAttribute('aria-label', 'Gym einrichten');
+  gymBox.innerHTML = '<div id="gymTop"><b>Gym einrichten</b><button type="button" id="gymNew">Neu ordnen</button><button type="button" class="p" id="gymOk">Fertig</button></div><div id="gymEd"><div class="chip" id="gymMsg" role="status"></div><div id="gymSel" hidden><button type="button" id="gymTurn">↻ Drehen</button><button type="button" id="gymOff">Wegräumen</button><button type="button" class="p" id="gymFit">✓ Passt</button></div></div><div id="gymTabs" role="group" aria-label="Bereich"></div><div id="gymList"></div>'; document.body.append(gymBox);
+  const TABS = [['geraet', 'Geräte'], ['hantel', 'Hanteln'], ['deko', 'Deko'], ['wand', 'Wände'], ['boden', 'Boden'], ['bild', 'Bilder'], ['regal', 'Regal'], ['ecke', 'Wandplatz']], pics = {}; let part = 'geraet', hush = 0;
+  const tell = t => { $('gymMsg').textContent = t; $('gymMsg').hidden = !t; clearTimeout(hush); if (t) hush = setTimeout(() => $('gymMsg').hidden = true, 4200) };
+  const lock = (x, F) => x.f === 'level' ? 'ab Level ' + x.z : `${de(F[x.f])} von ${x.z} ${UNIT[x.f][x.z === 1 ? 0 : 1]}`;
+  function picked(id) { $('gymSel').hidden = !id; if (id) tell(`${NAMES[id].i} ${NAMES[id].n}: mit dem Finger schieben`); if (G && !gymBox.hidden) list() }
+  function list() {
+    const F = stats(), L = $('gymList'), x0 = L.scrollLeft, wall = WALLS.includes(part); $('gymTabs').replaceChildren(...TABS.map(([id, n]) => { const b = btn(n, () => { part = id; list(); $('gymList').scrollLeft = 0 }); b.setAttribute('aria-pressed', id === part); return b }));
+    const l = wall ? ROOM.filter(x => x.s === part) : GEAR.filter(x => x.tab === part); if (!wall && l.some(x => !pics[x.id])) Object.assign(pics, G.thumbs(l.map(x => x.id)));
+    L.replaceChildren(...l.map(x => {
+      const ok = free(x, F), on = wall ? inRoom(part) === x : G.has(x.id), b = btn('', () => {
+        if (!ok) return tell(`🔒 ${x.n}: ${lock(x, F)}`);
+        if (wall) { const must = part === 'wand' || part === 'boden'; if (must && S.room[part] === x.id) { delete S.room[part]; tell('Passt sich jetzt deinem Level an') } else S.room[part] = !must && on ? '' : x.id; save('room', part); G.update(state()); return list() }
+        if (!G.place(x.id)) tell('Kein Platz mehr. Räum etwas weg, mit höherem Level wird der Raum größer.');
+      }), p = el('div', wall ? x.i : null, 'bd'); if (!wall) { const i = el('img'); i.src = pics[x.id]; i.alt = ''; p.append(i) } b.append(p, el('span', x.n), el('small', ok ? on ? wall ? 'ausgewählt' : 'steht im Gym' : wall ? 'frei' : 'hinstellen' : '🔒 ' + lock(x, F))); b.className = ok ? '' : 'zu'; b.setAttribute('aria-pressed', wall ? on : G.sel === x.id); return b;
+    })); L.scrollLeft = x0;
+  }
+  async function edit(where) {
+    if (typeof where === 'string') part = where; await load(); if (!G) return; gymBox.hidden = false; G.update(state()); G.mount($('gymEd'), true); G.edit(true); list(); const [x, z] = G.size, l = extras.level().l, nx = [5, 10, 18].find(v => v > l); tell(`Raum: ${x.toLocaleString('de-DE')} × ${z.toLocaleString('de-DE')} m` + (nx ? `, größer ab Level ${nx}` : ''));
+  }
+  const done3 = () => { if (gymBox.hidden) return; gymBox.hidden = true; if (G) { G.edit(false); G.mount(stage) } key = ''; card() };
+  $('gymOk').onclick = done3; document.addEventListener('keydown', e => { if (e.key === 'Escape') done3() }); $('gymTurn').onclick = () => G.turn(); $('gymOff').onclick = () => { G.drop(); tell('Weggeräumt') }; $('gymFit').onclick = () => G.pick(null);
+  $('gymNew').onclick = () => { const b = $('gymNew'); if (b.textContent === 'Neu ordnen') { b.textContent = 'Wirklich?'; setTimeout(() => b.textContent = 'Neu ordnen', 3000); return } b.textContent = 'Neu ordnen'; G.reset(); list(); tell('Alles neu aufgestellt') };
+
   function card() {
-    const v = extras.level(), k = JSON.stringify([v, S.avo, S.room, tab, all, slot, avocado.face(), gymItems.length, today()]); if (k === key) return;
-    const inn = el('div', null, 'in'), h = el('div', null, 'lvrow'), seg = el('div', null, 'seg'), info = el('details'), ul = el('ul'); h.append(el('b', 'Level ' + v.l), el('span', rank(v.l)));
-    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Avocado einrichten'); for (const [id, n] of [['kleid', '👕 Kleidung'], ['gym', '🏠 Gym einrichten']]) { const b = btn(n, () => { tab = id; card() }, tab === id ? 'on' : ''); b.setAttribute('aria-pressed', tab === id); seg.append(b) }
+    if (!gymBox.hidden) return; load(); const v = extras.level(), k = JSON.stringify([v, S.avo, S.room, S.gym, all, slot, flat, avocado.face(), gymRaw?.length, S.plan, today()]); if (k === key) return;
+    const inn = el('div', null, 'in'), h = el('div', null, 'lvrow'), info = el('details'), ul = el('ul'); h.append(el('b', 'Level ' + v.l), el('span', rank(v.l)));
     info.append(el('summary', 'So sammelst du Punkte')); for (const t of ['Workout gemacht: 50', '🏆 Rekord mit neuem Gewicht: 15', '🏆 Rekord mit mehr Wiederholungen: 5', 'Eiweißziel erreicht: 15', 'Essen eingetragen: 10', 'Wasserziel erreicht: 10', 'Alle Supplemente abgehakt: 5', 'Monats-Challenge geschafft: 150']) ul.append(el('li', t)); info.append(ul, 'Gezählt wird einmal pro Tag, Rekorde einmal pro Übung und Workout. Verlieren kannst du nichts, auch nicht an Pausentagen.');
-    inn.append(h, strip(v), seg, ...(tab === 'gym' ? things() : clothes(v)), info); $('avoCard').replaceChildren(room(), inn); key = k;
+    const b = btn('🛠 Gym einrichten', () => edit()); b.id = 'gymBtn'; inn.append(h, strip(v), ...(flat ? things() : [b]), el('b', '👕 Kleidung'), ...clothes(v), info);
+    if (G) G.update(state()); else stage.replaceChildren(room()); if (!stage.contains(chip)) stage.append(chip, near); if (stage.parentNode !== $('avoCard')) $('avoCard').replaceChildren(stage); while (stage.nextSibling) stage.nextSibling.remove(); $('avoCard').append(inn); key = k;
   }
 
   /* Hinweis auf „Heute“, wenn es neue Sachen fürs Gym gibt */
   extras.noteFns.push(() => {
-    const F = stats(), own = ROOM.filter(x => x.f && free(x, F)).map(x => x.s + '.' + x.id); let seen = null; try { seen = JSON.parse(get('kal_room')) } catch {} const neu = own.filter(x => !seen?.includes(x)); if (seen && !neu.length) return [];
-    const done = () => { put('kal_room', JSON.stringify([...new Set([...(seen || []), ...own])])); extras.draw() }, one = ROOM.find(x => x.s + '.' + x.id === neu[0]);
-    return [{ k: 'g' + (seen ? neu.join() : 'neu'), i: '🏠', t: !seen ? 'Deine Avocado hat jetzt ein eigenes Gym zum Einrichten!' : neu.length === 1 ? `Neu fürs Avocado-Gym: ${one.i} ${one.n}` : `${neu.length} neue Sachen fürs Avocado-Gym!`, b: [['Ausblenden', done], ['Ansehen', () => { tab = 'gym'; if (seen && one) slot = one.s; done(); show('me'); scrollTo(0, 0) }, 'p']] }];
+    const F = stats(), every = [...ROOM.filter(x => WALLS.includes(x.s)).map(x => ({ ...x, k: x.s + '.' + x.id, t: x.s })), ...GEAR.map(x => ({ ...x, k: 'g.' + x.id, t: x.tab }))], mine = every.filter(x => x.f && free(x, F)); let seen = null; try { seen = JSON.parse(get('kal_room')) } catch {}
+    const first = !seen?.includes('3d'), neu = mine.filter(x => !seen?.includes(x.k)); if (!first && !neu.length) return [];
+    const ok = () => { put('kal_room', JSON.stringify(['3d', ...new Set([...(seen || []).filter(k => k !== '3d'), ...mine.map(x => x.k)])])); extras.draw() }, one = neu[0];
+    return [{ k: 'g' + (first ? '3d' : neu.map(x => x.k).join()), i: '🏠', t: first ? 'Neu: Das Gym deiner Avocado ist jetzt in 3D, mit Geräten zum Trainieren!' : neu.length === 1 ? `Neu fürs Avocado-Gym: ${one.i} ${one.n}` : `${neu.length} neue Sachen fürs Avocado-Gym!`, b: [['Ausblenden', ok], ['Ansehen', () => { ok(); show('me'); scrollTo(0, 0); if (!first && one) edit(one.t) }, 'p']] }];
   });
-  return { card, way, ROOM, SLOT };
+  return { card, way, edit, ROOM, SLOT, GEAR, SRC, get gym() { return G } };
 })();
 redrawAll();
