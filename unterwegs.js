@@ -160,6 +160,5 @@ Pommes;s;359;5;47;16;3.8*;3.8*;;;v;150` }
   $('uwD').onchange = () => { set.drink = $('uwD').value; save_(); draw() }; $('uwM').oninput = () => { set.max = $('uwM').value.trim(); save_(); draw() }; $('uwV').onclick = () => { set.veg = set.veg ? 0 : 1; save_(); draw() };
   function open() { sheet(false); const L = left(); if (!$('uwN').value) $('uwN').value = L == null ? 600 : Math.min(1000, Math.max(400, Math.round(L / 50) * 50)); more = 6; box.hidden = false; box.firstChild.scrollTop = 0; draw() }
   $('sWeight').insertAdjacentHTML('beforebegin', '<button id="sFast"><span style="width:24px;text-align:center">🍔</span>Unterwegs essen</button>'); $('sFast').onclick = open;
-  $('newRecipe').parentNode.insertAdjacentHTML('beforebegin', '<p><button type="button" id="uwOpen">🍔 Unterwegs essen (Fast Food)</button></p>'); $('uwOpen').onclick = open;
   return { open, find, DB, set };
 })();

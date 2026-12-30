@@ -81,7 +81,7 @@ const ki = (() => {
       c.append(el('b', r.n), el('div', nums(one) + ' pro Portion', 'nums'), el('div', `${P} ${P === 1 ? 'Portion' : 'Portionen'}${r.min ? ` · ${r.min} Minuten` : ''}`, 'mut')); if (r.extra.length) c.append(el('div', 'Brauchst du noch: ' + r.extra.join(', '), 'mut')); if (r.lost) c.append(el('div', `${r.lost} ${r.lost === 1 ? 'Zutat' : 'Zutaten'} ohne brauchbare Werte weggelassen, bitte prüfen.`, 'mut'));
       ul.append(...r.items.map(i => el('li', `${de(i.g)} g ${i.n}`))); ol.append(...r.steps.map(s => el('li', s))); d.append(el('summary', 'Zutaten und Zubereitung'), ul, ol); c.append(d);
       const g = el('div', null, 'g'), sv = btn('Speichern', () => { store(r); sv.textContent = '✓ Gespeichert'; sv.disabled = true });
-      if (m === 'recipe') g.append(btn('Prüfen & ändern', () => { const k = store(r); close(); show('add'); openRecipe(k) }), sv); else g.append(sv, btn('1 Portion eintragen', () => log({ n: r.n, a: Math.round(t.g / P), ...one }), 'p')); if (m === 'recipe') sv.className = 'p'; c.append(g); return c;
+      if (m === 'recipe') g.append(btn('Prüfen & ändern', () => { const k = store(r); close(); addPage('rez'); openRecipe(k) }), sv); else g.append(sv, btn('1 Portion eintragen', () => log({ n: r.n, a: Math.round(t.g / P), ...one }), 'p')); if (m === 'recipe') sv.className = 'p'; c.append(g); return c;
     }), el('p', 'Von der KI geschätzt. Schau bei Allergien und Haltbarkeit selbst nochmal hin.', 'mut'));
   }
   function showMenu(l) {

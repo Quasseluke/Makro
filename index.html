@@ -47,6 +47,9 @@ nav{display:grid;grid-template-columns:1fr auto 1fr;justify-items:center;align-i
 nav #plus{width:60px;height:60px;max-width:none;border-radius:50%;background:var(--ac);color:var(--acfg);margin-top:-34px;display:grid;place-items:center;border:4px solid var(--bg);padding:0}
 #plus svg{transition:transform .2s}#plus[aria-expanded=true] svg{transform:rotate(45deg)}
 #veil{position:fixed;inset:0;background:#0007}
+/* Jede Seite hinter dem Plus zeigt nur ihre eigenen Sachen */
+#v-add[data-p=ki]>:not(#planHint,#addT,#ai),#v-add[data-p=scan]>:not(#planHint,#addT,#scanCard,#msg,#bcBtnP,#item,#results),#v-add[data-p=food]>:not(#planHint,#addT,#sf,#msg,#bcBtnP,#item,#results,#quick,#manualP),#v-add[data-p=rez]>:not(#planHint,#addT,#myRez,#newRecipeP){display:none!important}
+#item:not([hidden])~#quick,#item:not([hidden])~#manualP,#v-add.q #quick,#v-add:not(.q) #online,#v-add:has(>#item:not([hidden])) :is(#sf,#scanCard){display:none}#item.known :is(#tabBtn,#tabCam,#tabText){display:none}#results .mut{white-space:nowrap}#itemX{width:auto;padding:9px 15px;margin-bottom:12px;font-size:.9rem}#quick .seg{margin-top:0}#sf p:has(#online){margin-bottom:0}#v-add:not(.q) #sf p{display:none}#scanCard{margin-top:12px}
 #sheet{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:416px;margin:auto;background:var(--card);border-radius:24px;padding:12px}
 #sheet button{display:flex;align-items:center;gap:14px;text-align:left;margin:4px 0;padding:16px;font-weight:600}
 #sheet svg{stroke:var(--ac)}
@@ -236,37 +239,18 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 </div>
 
 <div id="v-add" hidden>
-<h1>Hinzufügen</h1>
-<div id="quick"></div>
-<p><button type="button" id="newRecipe">🍳 Neues Rezept</button></p>
-<div class="card" id="ai">
-<b>✨ KI-Erfassung</b>
-<textarea id="desc" rows="2" placeholder="z. B. 2 Eier, ein Vollkornbrot mit Butter" aria-label="Essen beschreiben"></textarea>
-<div id="mealCam"></div>
-<div id="aiTools"><div class="g"><button type="button" id="mic" hidden>🎤 Diktieren</button><button type="button" id="aiPhoto">📷 Foto</button></div>
-<p><button type="button" class="p" id="aiGo">Schätzen</button></p></div>
-<div id="bridge" hidden>
-<button type="button" class="p" id="locGo">Schätzen</button>
-<details style="margin-top:12px"><summary>📷 Foto über die Claude-App</summary>
-<button type="button" class="p" id="brCopy">1. Für Claude kopieren</button>
-<p class="mut">2. In der Claude-App ein Foto vom Essen anhängen, den kopierten Text dazu einfügen und senden. Danach Claudes Antwort kopieren.</p>
-<button type="button" class="p" id="brPaste">3. Antwort einfügen</button>
-<textarea id="brText" rows="2" placeholder="Oder Antwort hier einfügen" aria-label="Antwort von Claude einfügen"></textarea>
-</details></div>
-<p class="mut" id="aiMsg" role="status"></p>
-<div id="aiSum"></div>
-<div id="aiList"></div>
-<button type="button" class="p" id="aiAdd" hidden>Alle eintragen</button>
-</div>
+<h1 id="addT">Lebensmittel</h1>
 <form id="sf" class="card"><input id="q" type="search" placeholder="Lebensmittel suchen" aria-label="Lebensmittel suchen" enterkeyhint="search">
 <p><button type="button" id="online">Online suchen</button></p>
-<div class="g"><button type="button" class="p" id="live">Scannen</button><button type="button" class="p" id="photoBtn">Barcode-Foto</button></div>
+</form>
+<div id="scanCard" class="card"><div class="g"><button type="button" class="p" id="live">Scannen</button><button type="button" class="p" id="photoBtn">Barcode-Foto</button></div>
 <label id="scanFotoL" style="display:flex;align-items:center;gap:10px;margin:12px 0;font-size:.88rem;line-height:1.35;color:var(--fg)"><input type="checkbox" id="scanFoto" style="width:22px;height:22px;flex:none;margin:0;accent-color:var(--ac)">Immer per Foto scannen, dann fragt das iPhone nicht nach der Kamera</label>
 <div class="g" style="margin-top:8px"><input id="bcin" inputmode="numeric" placeholder="Barcode-Nummer" aria-label="Barcode-Nummer"><button type="button" id="bcgo">Nummer suchen</button></div>
-<input type="file" id="photo" accept="image/*" capture="environment" hidden><div id="reader" hidden></div></form>
+<input type="file" id="photo" accept="image/*" capture="environment" hidden><div id="reader" hidden></div></div>
 <p class="mut" id="msg" role="status"></p>
-<p><button type="button" id="bcBtn" hidden>Online suchen (verbraucht Limit)</button></p>
+<p id="bcBtnP"><button type="button" id="bcBtn" hidden>Online suchen (verbraucht Limit)</button></p>
 <div class="card" id="item" hidden>
+<button type="button" id="itemX">‹ Zurück</button>
 <p class="mut" id="forCode" hidden></p>
 <button type="button" id="tabBtn">📷 Nährwerttabelle fotografieren</button>
 <div id="tabCam"></div>
@@ -288,7 +272,28 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <p><button type="button" id="keep">Nur Produkt speichern</button></p>
 </div>
 <div id="results"></div>
-<p><button id="manual">Selbst eintragen</button></p>
+<div id="quick"></div>
+<p id="manualP"><button id="manual">Selbst eintragen</button></p>
+<div class="card" id="ai">
+<textarea id="desc" rows="2" placeholder="z. B. 2 Eier, ein Vollkornbrot mit Butter" aria-label="Essen beschreiben"></textarea>
+<div id="mealCam"></div>
+<div id="aiTools"><div class="g"><button type="button" id="mic" hidden>🎤 Diktieren</button><button type="button" id="aiPhoto">📷 Foto</button></div>
+<p><button type="button" class="p" id="aiGo">Schätzen</button></p></div>
+<div id="bridge" hidden>
+<button type="button" class="p" id="locGo">Schätzen</button>
+<details style="margin-top:12px"><summary>📷 Foto über die Claude-App</summary>
+<button type="button" class="p" id="brCopy">1. Für Claude kopieren</button>
+<p class="mut">2. In der Claude-App ein Foto vom Essen anhängen, den kopierten Text dazu einfügen und senden. Danach Claudes Antwort kopieren.</p>
+<button type="button" class="p" id="brPaste">3. Antwort einfügen</button>
+<textarea id="brText" rows="2" placeholder="Oder Antwort hier einfügen" aria-label="Antwort von Claude einfügen"></textarea>
+</details></div>
+<p class="mut" id="aiMsg" role="status"></p>
+<div id="aiSum"></div>
+<div id="aiList"></div>
+<button type="button" class="p" id="aiAdd" hidden>Alle eintragen</button>
+</div>
+<div id="myRez"></div>
+<p id="newRecipeP"><button type="button" id="newRecipe">🍳 Neues Rezept</button></p>
 </div>
 
 <div id="v-trend" hidden>
@@ -375,7 +380,8 @@ nav{grid-template-columns:1fr 1fr auto 1fr 1fr;padding-inline:4px}nav [data-v]{w
 <div id="sheet" hidden>
 <button id="sAi"><span style="width:24px;text-align:center">✨</span>KI: Foto oder Beschreibung</button>
 <button id="sScan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M17 6v12M20 6v12"/></svg>Barcode scannen</button>
-<button id="sFood"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5"/></svg>Lebensmittel hinzufügen</button>
+<button id="sFood"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5"/></svg>Lebensmittel suchen</button>
+<button id="sRez"><span style="width:24px;text-align:center">🍳</span>Rezepte &amp; Mahlzeiten</button>
 <button id="sWeight"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 10a5 5 0 0 1 8 0M12 11l2-2"/></svg>Gewicht eintragen</button>
 <button id="sGym"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 10v4M5.500 7h2v10h-2zM7.500 12h9M16.500 7h2v10h-2zM21.500 10v4"/></svg>Training öffnen</button>
 </div>
@@ -655,9 +661,17 @@ $('planSave').onclick=async()=>{
 };
 $('planOff').onclick=()=>{S.plan={};S.move={};gymPick=null;$('planBox').hidden=true;render();repDraw();save('goal')};
 $('plus').onclick=()=>sheet($('sheet').hidden);$('veil').onclick=()=>sheet(false);
-$('sScan').onclick=()=>{show('add');startScan()};
-$('sAi').onclick=()=>{show('add');$('desc').focus()};
-$('sFood').onclick=()=>{show('add');$('q').focus()};
+/* Seiten hinter dem Plus: food, ki, scan, rez. Jede startet frisch, nur ein Foto oder Ergebnis der KI bleibt stehen. */
+const ADD={food:'Lebensmittel suchen',ki:'KI-Erfassung',scan:'Barcode scannen',rez:'Rezepte & Mahlzeiten'};
+function addPage(p){
+  stop();if(typeof foto!=='undefined'){foto.pause();foto.table.close();foto.barcode()}
+  seq++;$('v-add').dataset.p=p;$('addT').textContent=ADD[p];$('q').value='';$('bcin').value='';$('v-add').classList.remove('q');$('item').hidden=$('bcBtn').hidden=true;$('results').replaceChildren();say('');show('add');
+}
+$('v-add').dataset.p='food';
+$('sScan').onclick=()=>{addPage('scan');startScan()};
+$('sAi').onclick=()=>addPage('ki');
+$('sFood').onclick=()=>addPage('food');
+$('sRez').onclick=()=>addPage('rez');
 $('sWeight').onclick=()=>{show('trend');$('w').focus()};
 
 /* Fragen zum Ziel */
@@ -1019,15 +1033,16 @@ function copyBox(){
 }
 function recent(){
   const seen=new Map();
-  for(const d of Object.keys(S.days).sort().reverse())for(const x of [...(S.days[d]||[])].reverse()){const key=slug(x.n);if(!seen.has(key)&&!S.favs[key])seen.set(key,x);if(seen.size>=6)return[...seen.values()]}
+  for(const d of Object.keys(S.days).sort().reverse())for(const x of [...(S.days[d]||[])].reverse()){const key=slug(x.n);if(!seen.has(key))seen.set(key,x);if(seen.size>=20)return[...seen.values()]}
   return[...seen.values()];
 }
 function quickRow(title,sub,onAdd,onOpen){
   const r=el('div',null,'row'),d=el('button',null,'info'),b=el('button','＋','plusone');d.type=b.type='button';
   d.append(el('div',title),el('div',sub,'mut'));d.onclick=onOpen||onAdd;b.onclick=onAdd;b.setAttribute('aria-label',title+' eintragen');r.append(d,b);return r;
 }
+let quickFav=false;
 function quick(){
-  const box=$('quick');box.replaceChildren();
+  const box=$('myRez'),L=$('quick');box.replaceChildren();
   const recipes=Object.entries(S.recipes).filter(p=>p[1]);
   if(recipes.length)box.append(el('h2','Meine Rezepte'),...recipes.map(([key,v])=>{
     const t=totals(v),g=Math.round(t.g/v.portions),one={n:v.n,a:g};for(const x of 'kecf')one[x]=t[x]/v.portions;
@@ -1044,9 +1059,12 @@ function quick(){
     const r=quickRow('🍱 '+v.n,`${v.items.length} Lebensmittel · ${Math.round(v.items.reduce((a,x)=>a+x.k,0))} kcal`,()=>log(v.items));
     const del=el('button','✕');del.type='button';del.setAttribute('aria-label',v.n+' löschen');
     del.onclick=()=>{if(del.textContent==='✕'){del.textContent='Löschen?';return}delete S.meals[key];save('meals',key);quick()};r.append(del);return r}));
-  const favs=Object.values(S.favs).filter(Boolean),last=recent();
-  if(favs.length)box.append(el('h2','Favoriten'),...favs.map(food));
-  if(last.length)box.append(el('h2','Zuletzt gegessen'),...last.map(food));
+  if(!recipes.length&&!meals.length)box.append(el('p','Hier landen deine eigenen Rezepte und gespeicherten Mahlzeiten.','mut'));
+  const favs=Object.values(S.favs).filter(Boolean),last=recent();if(!favs.length)quickFav=false;L.replaceChildren();
+  if(favs.length){const s=el('div',null,'seg');s.setAttribute('role','group');s.setAttribute('aria-label','Liste');
+    for(const [v,n] of [[false,'Zuletzt'],[true,'Favoriten']]){const b=el('button',n,v===quickFav?'on':'');b.type='button';b.setAttribute('aria-pressed',v===quickFav);b.onclick=()=>{quickFav=v;quick()};s.append(b)}L.append(s)}
+  else if(last.length)L.append(el('h2','Zuletzt eingetragen'));
+  L.append(...(quickFav?favs:last).map(food));if(!last.length&&!favs.length)L.append(el('p','Hier siehst du später, was du zuletzt eingetragen hast.','mut'));
 }
 function weekly(){
   const days=Array.from({length:7},(_,i)=>daysAgo(6-i)),sum=(d,key)=>(S.days[d]||[]).reduce((a,x)=>a+x[key],0);
@@ -1152,12 +1170,14 @@ const mealNow=()=>{if($('date').value>today())return planMeal;const h=new Date()
 const unitOf=x=>x.u||(DRINK.test(x.n||'')&&!NODRINK.test(x.n||'')&&!(x.k/(x.a||100)>1)?'ml':'g');
 function pick(p,barcode=''){foto.table.close();foto.barcode();$('unit').value=unitOf(p);
   $('tabMsg').textContent='';$('tabText').value='';unitChosen=!!p.u;$('forCode').hidden=!barcode;$('forCode').textContent='Barcode '+barcode;$('meal_').value=mealNow();
-  code=barcode;$('item').hidden=false;$('results').replaceChildren();
+  code=barcode;$('item').hidden=false;$('results').replaceChildren();$('item').querySelector('details').open=false;
   $('name').value=p.n||'';for(const x of 'kecf')$(x).value=p[x]??'';$('por').value=p.por||'';$('amt').value=p.por||(p.k!=null&&p.n?pieceOf(p):100);preview();
   extra=p;if([...'ecf'].some(x=>p[x]==null)){$('item').querySelector('details').open=true}
-  $('item').scrollIntoView({block:'nearest'});
+  /* Sind alle Werte da, stört die Nährwerttabelle nur. Zum Ändern der Werte kommt sie wieder. */
+  $('item').classList.toggle('known',!!p.n&&[...'kecf'].every(x=>p[x]!=null));window.scrollTo(0,0);
 }
 function preview(){$('pbtns').hidden=!(num('por')>0);const a=num('amt')||0;$('preview').textContent=$('k').value===''?'Trag unten die Werte ein.':`${Math.round((num('k')||0)*a/100)} kcal · E ${Math.round((num('e')||0)*a/100)} · K ${Math.round((num('c')||0)*a/100)} · F ${Math.round((num('f')||0)*a/100)}`}
+$('item').querySelector('details').ontoggle=ev=>{if(ev.target.open)$('item').classList.remove('known')};
 let unitChosen=false;
 $('unit').onchange=()=>unitChosen=true;
 $('item').oninput=ev=>{if(ev.target.id==='name'&&!unitChosen)$('unit').value=unitOf({n:$('name').value,k:num('k')||0});if(ev.target.id==='por'&&num('por')>0)$('amt').value=num('por');preview()};
@@ -1168,7 +1188,7 @@ function results(list){
 }
 const imported=()=>Object.assign({},...Object.values(S.imp).filter(Boolean));
 const local=q=>[...new Set([...matches(q),...rank(q,25)])].slice(0,25);
-$('q').oninput=()=>{seq++;const q=$('q').value.trim();$('item').hidden=true;$('bcBtn').hidden=true;say('');results(q?local(q):[])};
+$('q').oninput=()=>{seq++;const q=$('q').value.trim();$('v-add').classList.toggle('q',!!q);$('item').hidden=true;$('bcBtn').hidden=true;say('');results(q?local(q):[])};
 
 const clean=p=>{const v={n:String(p?.n||'').slice(0,80)};for(const x of 'kecf'){const y=Number(p?.[x]);if(!isFinite(y)||y<0||y>(x==='k'?950:100))return null;v[x]=y}if(p?.u==='ml'||p?.u==='g')v.u=p.u;const por=Number(p?.por);if(por>0&&por<=2000)v.por=por;return v.n?v:null};
 const fromOFF=p=>{
@@ -1298,6 +1318,8 @@ async function readPhoto(file){
   throw new Error('kein Barcode');
 }
 $('bcgo').onclick=()=>{stop();lookup($('bcin').value)};
+$('bcin').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('bcgo').click()}};
+$('itemX').onclick=()=>{foto.table.close();$('q').oninput();window.scrollTo(0,0)};
 $('photoBtn').onclick=()=>$('photo').click();
 $('photo').onchange=async ev=>{
   const file=ev.target.files[0];if(!file)return;say('');const st=foto.barcode(file);st('Foto ist da! Ich suche den Barcode …','w');
@@ -1714,7 +1736,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-30-0915';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-30-0935';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1733,9 +1755,9 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 <script src="extras.js?v=2026-12-29-1905"></script>
 <script src="avocado.js?v=2026-12-29-1530"></script>
 <script src="heute.js?v=2026-12-29-1530"></script>
-<script src="foto.js?v=2026-12-30-0915"></script>
-<script src="ki.js?v=2026-12-30-0915"></script>
-<script src="unterwegs.js?v=2026-12-29-1530"></script>
+<script src="foto.js?v=2026-12-30-0935"></script>
+<script src="ki.js?v=2026-12-30-0935"></script>
+<script src="unterwegs.js?v=2026-12-30-0935"></script>
 <script src="jahr.js?v=2026-12-29-1720"></script>
 <script src="zuhause.js?v=2026-12-29-1905"></script>
 </body>
