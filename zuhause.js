@@ -177,7 +177,7 @@ const zuhause = (() => {
     return [p, g, el('p', `${own} von ${ROOM.length} Sachen freigeschaltet. ${must ? '' : 'Nochmal tippen räumt den Platz leer. '}Durchs Fenster siehst du den Hintergrund aus der Kleidung.`, 'mut')];
   }
   /* ---------- 3D ---------- */
-  const SRC = 'gym3d.js?v=2026-12-31-1708', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { G.zoom(); lupe() }), gross = btn('⛶', () => edit(null, true)), lupe = () => { const z = G?.zoomed; near.textContent = z ? '↔︎' : '🔍'; near.setAttribute('aria-label', z ? 'Ganzes Gym zeigen' : 'Näher ran') }; stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = gross.hidden = true; gross.style.top = '62px'; gross.setAttribute('aria-label', 'Gym im Vollbild');
+  const SRC = 'gym3d.js?v=2026-12-31-1717', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { G.zoom(); lupe() }), gross = btn('⛶', () => edit(null, true)), lupe = () => { const z = G?.zoomed; near.textContent = z ? '↔︎' : '🔍'; near.setAttribute('aria-label', z ? 'Ganzes Gym zeigen' : 'Näher ran') }; stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = gross.hidden = true; gross.style.top = '62px'; gross.setAttribute('aria-label', 'Gym im Vollbild');
   let G = null, job = null, flat = false;
   const own = F => new Set(GEAR.filter(x => free(x, F)).map(x => x.id)), wears = () => new Set([...new Set(OUT.map(o => o.g))].map(extras.worn).filter(Boolean));
   /* Beim Training und danach: die Übungen von heute. Sonst alles, was du trainierst: Plan von heute, die anderen Vorlagen und die letzten Workouts */
