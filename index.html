@@ -572,7 +572,7 @@ function gymPose(t){
 }
 let skyNo=0;
 /* Für die Übersicht nach dem Training: Zeit dieses Workouts und Guthaben im Avocado-Gym */
-function gymKonto(w){return{plus:zuhause.genau(zuhause.dauer(w)),rest:zuhause.std(zuhause.konto().rest)}}
+function gymKonto(w){return{plus:zuhause.std(zuhause.dauer(w)),rest:zuhause.std(zuhause.konto().rest)}}
 function gymArt(pose,still){
   const sky='gSky'+ ++skyNo; /* eigene ID je Bild, sonst fehlt der Verlauf, wenn das erste Bild ausgeblendet ist */
   const O=typeof extras==='undefined'?{}:extras.look();
@@ -1723,10 +1723,10 @@ async function bkRead(t){
   const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
   const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
     products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
-    kauf:(k,v)=>/^[a-z.]{1,24}$/.test(k)&&fin(v)&&v>=0&&v<=1000,gym:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||obj(v)&&['x','z','r'].every(q=>fin(v[q])&&v[q]>=0&&v[q]<=2000)),room:(k,v)=>/^[a-z]{1,8}$/.test(k)&&typeof v==='string'&&/^[a-z]{0,10}$/.test(v),supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=1000,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
+    kauf:(k,v)=>/^[a-z.]{1,24}$/.test(k)&&fin(v)&&v>=0&&v<=9999,gym:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||obj(v)&&['x','z','r'].every(q=>fin(v[q])&&v[q]>=0&&v[q]<=2000)),room:(k,v)=>/^[a-z]{1,8}$/.test(k)&&typeof v==='string'&&/^[a-z]{0,10}$/.test(v),supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=1000,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
     recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
   for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
-  if(obj(d.gym)&&!obj(d.kauf)){delete S.kauf.start;await save('kauf','start')} /* alte Sicherung: Geräte darin gehören einem schon */
+  if(obj(d.gym)&&!obj(d.kauf)){delete S.kauf.start;await save('kauf','start')} /* alte Sicherung: Design darin bleibt frei */
   if(obj(d.profile)&&['age','h','kg','steps'].every(k=>fin(d.profile[k]))){S.profile=d.profile;await save('profile')}
   await save('goal');try{woMerge(j.training)}catch(_){return bkSay('Die Workouts passen nicht mehr in den Speicher.')}armed='';$('bkText').value='';render();dbInfo();bkSay(`Fertig. ${countDays(S.days)} Tage mit Einträgen und ${woCount(Object.values(wo('items',{})))} Workouts sind jetzt hier.`);
 }
@@ -1739,7 +1739,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-31-1829';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-31-1839';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1762,6 +1762,6 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 <script src="ki.js?v=2026-12-30-0935"></script>
 <script src="unterwegs.js?v=2026-12-30-0935"></script>
 <script src="jahr.js?v=2026-12-31-1322"></script>
-<script src="zuhause.js?v=2026-12-31-1829"></script>
+<script src="zuhause.js?v=2026-12-31-1839"></script>
 </body>
 </html>
