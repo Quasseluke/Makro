@@ -51,10 +51,16 @@ function kabelrud(g) {
   return { stand: [.8, -.2], home, ex: { rudern: { T: 2.6, f: u => { hoch(u); const p = [0, .5, p0], rx = mix(.26, -.12, u), H = [.09, mix(.86, .84, u), mix(.36, -.06, u)]; put(H); return pose(p, rx, H, [.19, .42, .1], { elbow: [.7, -.7, -.8], footR: -.4 - rx }) } } } };
 }
 function tbar(g, a) {
-  const p = [0, .6, -.42], w = .72, c = Math.cos(w), s0 = Math.sin(w); add(g, box(.95, .07, .5), M.black, 0, .035, -.62); add(g, box(.36, .09, .62, .045), M.pad, 0, p[1] + .56 * c - .36 * s0, p[2] + .56 * s0 + .36 * c, PI / 2 + w); two(s => rod(g, V(s * .13, .06, .1), V(s * .13, .66, .22), .032, M.frame)); add(g, box(.8, .06, .1), M.frame, 0, .03, .1); add(g, box(.09, .06, 1.6), M.frame, .28, .03, 0); add(g, box(.09, .06, 1.6), M.frame, -.28, .03, 0); add(g, box(.7, .06, .1), M.frame, 0, .03, .8);
-  const L = [-1, 1].map(s => [s, stab(g, .026, M.chrome)]), k = grp(g, 0, 0, 0, 1); rod(k, V(-.42, 0, 0), V(.42, 0, 0), .022, M.black); two(s => { rod(k, V(s * .36, 0, 0), V(s * .36, 0, .42), .02, M.chrome) }); rod(k, V(-.5, 0, .42), V(.5, 0, .42), .022, M.chrome); two(s => { plate(k, .2, .06, a.plate[0], s * .46, 0, .42); plate(k, .16, .055, a.plate[1], s * .53, 0, .42) });
-  const put = y => { k.position.set(0, y, .22); L.forEach(([s, st]) => st(V(s * .36, .1, -.85), V(s * .36, y, .22))) }, home = () => put(.4); home();
-  return { stand: [.9, -.3], home, ex: { rudern: { T: 2.6, f: u => { const y = mix(.46, .8, u); put(y); return pose(p, w, [.34, y, .22], [.24, .17, -.6], { elbow: [1, .3, -1], knee: [.2, 0, 1] }) } } } };
+  /* Brustgestützt: ein Hebel hinten gelagert, läuft unter dem Polster durch, die Scheiben stecken vorne quer drauf */
+  const p = [0, .62, -.34], w = .5, c = Math.cos(w), s0 = Math.sin(w), py = p[1] + .38 * c - .35 * s0, pz = p[2] + .38 * s0 + .35 * c;
+  two(s => { add(g, box(.09, .08, 1.5, .02), M.frame, s * .3, .04, -.2); add(g, box(.12, .03, .12, .01), M.rubber, s * .3, .015, .5); add(g, box(.12, .03, .12, .01), M.rubber, s * .3, .015, -.9) }); add(g, box(.7, .09, .1, .02), M.blue, 0, .07, .2); add(g, box(.7, .09, .1, .02), M.frame, 0, .07, -.93);
+  two(s => { rod(g, V(s * .15, .08, .2), V(s * .13, py - .04, pz + .07), .034, M.blue, 1); add(g, box(.27, .035, .4, .012), M.black, s * .25, .15, -.6, -.3); add(g, box(.27, .014, .03, .004), M.gold, s * .25, .21, -.43, -.3) }); add(g, box(.3, .06, .3, .02), M.black, 0, py - .015, pz + .055, PI / 2 + w);
+  add(g, box(.36, .1, .34, .05), M.pad, 0, py + .1 * c, pz + .1 * s0, PI / 2 + w); add(g, box(.27, .1, .22, .05), M.pad, 0, py - .17 * c, pz - .17 * s0, PI / 2 + w); post(g, 0, .2, .2, .07); add(g, box(.13, .04, .09, .015), M.gold, 0, .215, .2);
+  two(s => { add(g, box(.05, .24, .07, .012), M.frame, s * .075, .14, -.93); }); const L = grp(g, 0, .2, -.93, 1); add(L, cyl(.06, .2), M.gold, 0, 0, 0, 0, 0, PI / 2); add(L, box(.075, .085, 1.42, .015), M.black, 0, 0, .71); add(L, cyl(.06, .05), M.chrome, 0, 0, 1.43, PI / 2); add(L, cyl(.027, .4), M.chrome, 0, 0, 1.6, PI / 2);
+  rod(L, V(-.31, 0, 1.3), V(.31, 0, 1.3), .024, M.chrome, 1); two(s => { rod(L, V(s * .31, 0, 1.3), V(s * .31, .3, 1.2), .022, M.chrome, 1); rod(L, V(s * .31, .3, 1.2), V(s * .31, .32, 1.05), .03, M.black, 1) });
+  const sch = grp(L, 0, 0, 0); sch.rotation.y = PI / 2; plate(sch, .25, .07, a.plate[0], -1.51, 0, 0); plate(sch, .25, .07, a.plate[0], -1.585, 0, 0); plate(sch, .19, .06, a.plate[1], -1.655, 0, 0);
+  const put = u => { const q = mix(.02, .27, u), C = Math.cos(q), S = Math.sin(q); L.rotation.x = -q; return [.31, .2 + .31 * C + 1.12 * S, -.93 + 1.12 * C - .31 * S] }, home = () => put(.05); home();
+  return { stand: [.85, -.4], home, ex: { rudern: { T: 2.6, f: u => pose(p, w, put(u), [.25, .26, -.62], { elbow: [.9, .1, -1], knee: [.25, 0, 1], footR: .3 - w }) } } };
 }
 
 /* ---------- Beine ---------- */

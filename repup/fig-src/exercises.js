@@ -1,7 +1,7 @@
 /* Übungen: z = vorne, y = oben, x = seitlich (Meter). Fußpunkte sind Knöchel. */
 export const MUSCLES=['none','upperchest','chest','frontdelt','sidedelt','reardelt','biceps','triceps','forearm','abs','obliques','traps','lats','midback','lowerback','glutes','quads','hams','adductors','calves','abductors'];
 export const NAMES={upperchest:'Obere Brust',chest:'Brust',frontdelt:'Vordere Schulter',sidedelt:'Seitliche Schulter',reardelt:'Hintere Schulter',biceps:'Bizeps',triceps:'Trizeps',forearm:'Unterarme',abs:'Bauch',obliques:'Seitlicher Bauch',traps:'Trapez',lats:'Latissimus',midback:'Mittlerer Rücken',lowerback:'Unterer Rücken',glutes:'Po',quads:'Beinstrecker',hams:'Beinbeuger',adductors:'Adduktoren',calves:'Waden',abductors:'Abduktoren'};
-const PI=Math.PI,L=(a,b,t)=>a+(b-a)*t,IN=[-1,0,0];
+const PI=Math.PI,L=(a,b,t)=>a+(b-a)*t,IN=[-1,0,0],FWD=[0,.1,1];
 export const stand={foot:[.15,.085,-.01],pole:[.15,0,1],toe:[.18,0,1]},sitLeg=(z=.42,x=.17)=>({foot:[x,.085,z],pole:[.25,1,.6],toe:[.2,0,1]});
 const seat=(K,y,z=0,back)=>{K.pad(.36,.07,.4,[0,y-.035,z+.04]);K.fix([0,0,z],[0,y-.07,z],.035);K.fix([-.24,.02,z],[.24,.02,z]);if(back!=null){const l=.7,a=back,c=l/2+.06;K.pad(.32,.07,l,[0,y+.06+Math.cos(a)*c+Math.sin(-a)*-.115,z+Math.sin(a)*c-Math.cos(a)*.145],a-PI/2)}};
 const cable=(K,p,get)=>{const P=K.pulley(p),r=K.rod(.005,'#4b5563');return J=>r.span(P,get(J))};
@@ -13,10 +13,20 @@ latpull:{main:['lats'],sec:['midback','biceps','reardelt'],yaw:148,pitch:12,fit:
  from:{pel:[.55,0],lean:-.1,look:.05,arm:{hand:[.43,1.6,.14],pole:[.7,-1,-.15],thumb:IN},leg:sitLeg()},
  to:{pel:[.55,0],lean:-.24,bend:-.08,look:.1,arm:{hand:[.43,1.13,.15],pole:[.55,-1,-.35],thumb:IN},leg:sitLeg()},
  gear(K){seat(K,.45);K.roll(.05,.5,[0,.69,.3]);K.fix([0,.69,.3],[0,.69,.9]);K.tower(.9);K.fix([0,2.12,.9],[0,2.12,.15]);const c=cable(K,[0,2.08,.15],J=>m2(J.R.G,J.L.G)),b=K.rod(.015),e=[K.rod(.015),K.rod(.015)];return J=>{c(J);b.span(J.L.G,J.R.G);['R','L'].forEach((s,i)=>{const x=i?-1:1;e[i].span(J[s].G,J[s].G.clone().add(K.V(x*.11,-.05,0)))})}}},
-h_tbar:{main:['midback','lats'],sec:['reardelt','traps','biceps'],yaw:125,pitch:18,
- from:{pel:[.88,-.12],lean:.82,bend:.08,look:-.35,arm:{hand:[.2,.63,.34],pole:[.5,.4,-.7],thumb:IN,prot:.22},leg:{foot:[.17,.085,-.36],pole:[.1,0,1],toe:[.15,0,1]}},
- to:{pel:[.88,-.12],lean:.82,bend:-.06,look:-.3,arm:{hand:[.23,.93,.2],pole:[.6,.7,-.6],thumb:IN,prot:-.2},leg:{foot:[.17,.085,-.36],pole:[.1,0,1],toe:[.15,0,1]}},
- gear(K){K.pad(.26,.07,.46,[0,1.0,.19],.82-PI/2);K.fix([0,.02,-.05],[0,.95,.2],.03);K.fix([0,.02,-.55],[0,.02,1.5],.03);K.box(.6,.03,.3,[0,.03,-.33],0,'#5b6472');const l=K.rod(.022,'#5b6472'),h=K.rod(.015),d=[0,1].map(()=>K.disc(.17,.05)),P=K.V(0,.1,1.5);return J=>{const g=m2(J.R.G,J.L.G);h.span(J.L.G.clone().add(K.V(-.06,0,0)),J.R.G.clone().add(K.V(.06,0,0)));l.span(P,g);const u=P.clone().sub(g).normalize();d.forEach((x,i)=>{x.position.copy(g).addScaledVector(u,.36+i*.056);x.quaternion.setFromUnitVectors(K.V(0,1,0),u)})}}},
+h_tbar:{main:['midback','lats'],sec:['reardelt','traps','biceps'],yaw:122,pitch:16,fit:[[0,.3,1.05],[0,.1,-.8]],
+ from:{pel:[.98,-.12],lean:.8,bend:.08,look:-.35,arm:{hand:[.23,.725,.29],pole:[.5,.4,-.7],thumb:FWD,prot:.22},leg:{foot:[.17,.185,-.36],pole:[.1,0,1],toe:[.12,0,1]}},
+ to:{pel:[.98,-.12],lean:.8,bend:-.06,look:-.3,arm:{hand:[.23,1.0,.08],pole:[.5,.7,-.8],thumb:FWD,prot:-.2},leg:{foot:[.17,.185,-.36],pole:[.1,0,1],toe:[.12,0,1]}},
+ /* Hebel hinten gelagert, unter dem Polster durch, Griffe links und rechts, Scheiben vorne */
+ gear(K){const D='#2b3038',F='#5b6472',S='#a7adb8',P=[0,.2,-.74],w=PI/2+.8;
+  for(const x of[-1,1]){K.box(.07,.06,1.42,[x*.3,.03,-.08],0,F);K.box(.22,.03,.36,[x*.17,.085,-.32],0,D);K.box(.05,.07,.05,[x*.25,.05,-.32],0,F);K.fix([x*.15,.06,.3],[x*.12,1.06,.3],.03);K.box(.03,.2,.08,[x*.055,.15,-.74],0,F)}
+  for(const z of[-.74,.3])K.box(.66,.06,.08,[0,.05,z],0,F);K.box(.09,.14,.07,[0,.13,.3],0,D);
+  K.pad(.32,.08,.34,[0,1.2,.29],w);K.pad(.23,.08,.2,[0,1.0,.09],w);K.box(.24,.03,.46,[0,1.09,.235],w,D);
+  const beam=K.box(.065,.075,1.24,[0,0,0],0,F),end=K.rod(.024,S),ax=K.rod(.045,S),q=K.rod(.017,S),r=[0,1].map(()=>[K.rod(.017,S),K.rod(.022,D)]),d=[[.19,.045],[.19,.045],[.13,.035]].map(([a,b])=>[K.disc(a,b),K.disc(a*.3,b+.01,S)]);
+  const at=(a,x,y,z)=>K.V(x,P[1]+y*Math.cos(a)+z*Math.sin(a),P[2]+z*Math.cos(a)-y*Math.sin(a)),H=.33,R=1.1;ax.span(K.V(-.1,P[1],P[2]),K.V(.1,P[1],P[2]));
+  return J=>{const g=m2(J.R.G,J.L.G),y=g.y-P[1],z=g.z-P[2],l=Math.hypot(y,z),a=Math.atan2(y,z)-Math.asin(Math.min(1,H/l)),n=Math.sqrt(Math.max(0,l*l-H*H)),dir=at(a,0,0,1).sub(at(a,0,0,0));
+   beam.position.copy(at(a,0,0,.62));beam.rotation.x=-a;end.span(at(a,0,0,1.2),at(a,0,0,1.68));q.span(at(a,-.23,0,1.2),at(a,.23,0,1.2));
+   r.forEach(([u,v],i)=>{const x=i?-.23:.23;u.span(at(a,x,0,1.2),at(a,x,H,n+.09));v.span(at(a,x,H,n+.09),at(a,x,H,n-.08))});
+   d.forEach(([u,v],i)=>{const c=at(a,0,0,1.4+i*.055);for(const o of[u,v]){o.position.copy(c);o.quaternion.setFromUnitVectors(K.V(0,1,0),dir)}})}}},
 h_highrow:{main:['lats','midback'],sec:['reardelt','biceps','traps'],yaw:140,pitch:14,fit:[[0,1.95,.6]],
  from:{pel:[.55,0],lean:.1,look:-.1,arm:{hand:[.25,1.47,.44],pole:[.5,-1,-.1],thumb:[-.7,.7,0],prot:.2},leg:sitLeg()},
  to:{pel:[.55,0],lean:-.04,bend:-.08,look:.02,arm:{hand:[.3,1.1,.13],pole:[.35,-1,-.6],thumb:[-.6,.8,0],prot:-.15},leg:sitLeg()},
