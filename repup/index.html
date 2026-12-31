@@ -1164,7 +1164,7 @@ dlg.addEventListener('close',()=>{if(active&&!draft&&view==='train'&&!dlg.open)r
 /* ---------- Liegenbleibender Schnee mit Schneeräumer ---------- */
 const pile=$('#pile'),pc=pile.getContext('2d'),COL=5,PH=70;
 let snow=[],plow=null,dir=1,prevT=0;
-const winter=()=>{const m=new Date().getMonth();return m===11||m<2};
+const winter=()=>{const d=new Date(),m=d.getMonth(),t=d.getDate();return(m===11&&t<31)||(m===0&&t>1)||m===1}; /* zu Silvester nur Feuerwerk */
 function snowStep(ms){requestAnimationFrame(snowStep);
  const dt=Math.min(.1,(ms-prevT)/1000);prevT=ms;
  const on=fx&&!still&&winter();pile.hidden=!on;if(!on)return;

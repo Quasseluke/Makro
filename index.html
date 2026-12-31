@@ -1618,8 +1618,8 @@ let snow=[],plow=null,plowDir=1,prevT=0;
 function snowStep(ms){
   requestAnimationFrame(snowStep);
   const dt=Math.min(.1,(ms-prevT)/1000);prevT=ms;
-  const m=new Date().getMonth(),on=fx&&!calm.matches&&(m===11||m<2)&&!$('nav').hidden;
-  if(pile.hidden===on)pile.hidden=!on;if(!on)return;
+  const m=new Date().getMonth(),on=fx&&!calm.matches&&(m===11||m<2)&&!seasonNow().fire&&!$('nav').hidden; /* zu Silvester nur Feuerwerk */
+  if(pile.hidden===on)pile.hidden=!on;if(!on){snow=[];plow=null;return}
   const w=innerWidth,dpr=Math.min(3,devicePixelRatio||1),n=Math.ceil(w/COL)+1,W=Math.round(w*dpr),H=Math.round((PH+LOW)*dpr);
   if(pile.width!==W||pile.height!==H){pile.width=W;pile.height=H}
   pile.style.bottom=$('nav').offsetHeight-LOW+'px';
@@ -1736,7 +1736,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-30-1326';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-31-0756';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
