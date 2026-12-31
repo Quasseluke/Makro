@@ -1,6 +1,7 @@
 /* Glykämischer Index (GI) und glykämische Last (GL). Aus, bis man es im Profil einschaltet: S.gi = {on: 1, g_<name>: eigener GI}.
    GL = GI × Kohlenhydrate in g / 100. Der GI einer Mahlzeit ist der Schnitt, gewichtet nach Kohlenhydraten.
-   Werte (Glukose = 100): Atkinson u. a., International Tables of Glycemic Index and Glycemic Load Values, 2021 und 2008. Was dort fehlt, bekommt keinen Wert. */
+   Werte (Glukose = 100): Atkinson u. a., International Tables of Glycemic Index and Glycemic Load Values, 2021 und 2008. Was dort fehlt, bekommt keinen Wert.
+   Neue Werte bitte dort nachsehen (Zusatztabellen 1 und 2), nicht aus fremden Suchseiten kopieren. */
 const gi = (() => {
   /* [GI, Name in der Quelle, Muster]. Der erste Treffer zählt, GI 0 = bewusst ohne Wert. Geprüft wird ' name ' in Kleinbuchstaben, nur Buchstaben, Ziffern und % */
   const T = [
@@ -41,10 +42,19 @@ const gi = (() => {
     /* Gemüse */
     [39, 'Karotten', /karotte|möhre/], [36, 'Erbsen', /erbse/], [52, 'Zuckermais', /zuckermais|kukuruz| mais |maiskolben/], [64, 'Kürbis', /kürbis/], [52, 'Pastinake', /pastinake/]
   ];
+  /* Einzelne Produkte und Gerichte aus denselben Tabellen (2021, Tabelle 1 und 2). Gehen vor T, aber nur für das, was vor „mit“ steht */
+  const N = [
+    [47, 'Kinder Bueno White', /kinder bueno/], [42, 'Kinder Joy', /kinder joy/], [51, 'Kinder Pinguí', /kinder ping/], [58, 'Kinder Maxi King', /maxi king/], [47, 'Kinder Happy Hippo', /happy hippo/], [55, 'Kinder Choco Fresh', /choco fresh/], [58, 'Kinder Délice', /kinder d[eé]? ?lice/], [50, 'KitKat', /kit ?kat/], [59, 'Duplo Nocciolato', / duplo /], [54, 'Milka Milchschokolade', /milka (alpenmilch|milch|vollmilch|tafel|$)/],
+    [75, 'Donut', /donut|doughnut/], [43, 'Brownies', /brownie/], [38, 'Schokoladenkuchen aus der Packung', /schoko\S* ?kuchen/], [37, 'Karottenkuchen', /(karotten|möhren|rübli) ?kuchen/], [66, 'Lebkuchen (Gingerbread)', /lebkuchen/], [39, 'Digestive-Kekse', /digestive/], [69, 'Lakritze', /lakritz/], [54, 'Ahornsirup', /ahornsirup/],
+    [63, 'Coca-Cola (Mittel)', / (coca ?cola|cola|coke) /], [72, 'Pepsi', / pepsi /], [71, 'Eistee Pfirsich', /eistee.*pfirsich|pfirsich\S* ?eistee/], [72, 'Eistee Zitrone', /eistee/], [38, 'Smoothie (Mittel)', /smoothie/], [69, 'Haferdrink', /hafer ?(drink|milch|getränk)(?!.* eis )/], [68, 'Kokosdrink', /kokos ?(drink|getränk)/], [55, 'Kokoswasser', /kokos ?wasser/],
+    [29, 'Schokomilch, fettarm (Mittel)', /(schoko\S*|kakao) ?milch /], [46, 'Schokopudding (Mittel)', /schoko\S* ?pudding/], [38, 'Mousse, fettreduziert (Mittel)', / (mousse|schoko\S*mousse) /], [36, 'Kefir', / kefir (natur|mild|pur|\d|$)|^ kefir /],
+    [45, 'Low-Carb-Brot (Mittel)', /(eiwei(ß|ss)|protein|low ?carb)\S* ?(brot|bröt|semmel|weckerl|toast)/], [27, 'Protein-Wrap', /(eiwei(ß|ss)|protein|low ?carb)\S* ?wrap/], [53, 'Knäckebrot (Grancereale)', /knäcke/], [63, 'Dinkelvollkornbrot', /dinkel ?voll ?korn\S* ?(brot|bröt)|vollkorn ?dinkel ?(brot|bröt)/], [61, 'Dinkelbrot (Mittel)', /dinkel\S* ?(brot|bröt|semmel|weckerl)/], [70, 'Weizensauerteigbrot (Mittel)', / (weizen)? ?sauerteig ?(brot|bröt)/], [80, 'Laugenbrezel', /laugen ?bre(z|tz)|^ bre(z|tz)(el|e|n) /], [64, 'Zwieback', /zwieback/], [87, 'Maiswaffeln', /mais ?waffel/],
+    [57, 'Linsensuppe', /linsen ?suppe/], [52, 'Tomatensuppe', /tomaten\S* ?suppe/], [47, 'Minestrone (Mittel)', /minestrone/], [53, 'Kartoffelklößchen', /gnocchi|(kartoffel|erdäpfel) ?(knödel|klöße|kloß)/], [6, 'Hummus', /hummus/], [37, 'Burrito', /burrito/]
+  ];
   const norm = n => ' ' + String(n || '').toLowerCase().replace(/ä/g, 'ä').replace(/ö/g, 'ö').replace(/ü/g, 'ü').replace(/[^a-zäöüß0-9%]+/g, ' ').trim() + ' ', cache = new Map();
   /* Bei „X mit Y“ zählt X. Kennt die Liste X nicht, zählt Y nur, wenn es eine Beilage wie Reis oder Nudeln ist, also nicht die Milch im Kaiserschmarrn */
   const BEI = /^(basmati|jasmin|natur|langkorn|weißer|parboiled).*reis|reisnudeln|nudeln$|kartoffel(n|püree)?(,.*)?$|kartoffeln|^pommes|weißbrot|roggenbrot|mischbrot|mehrkornbrot|couscous|quinoa/i, find = s => T.find(x => x[2].test(s));
-  function look(n) { let r = cache.get(n); if (r === undefined) { const s = norm(n), i = s.indexOf(' mit '), a = i > 0 ? s.slice(0, i + 1) : s; let t = T[0][2].test(s) ? null : find(a); if (!t && i > 0 && !T[0][2].test(s)) { t = find(s.slice(i + 4)); if (t && !BEI.test(t[1])) t = null } r = t && t[0] ? { gi: t[0], q: t[1] } : null; cache.set(n, r) } return r }
+  function look(n) { let r = cache.get(n); if (r === undefined) { const s = norm(n), i = s.indexOf(' mit '), a = i > 0 ? s.slice(0, i + 1) : s; let t = N.find(x => x[2].test(a)); if (!t && !T[0][2].test(s)) t = find(a); if (!t && i > 0 && !T[0][2].test(s)) { t = find(s.slice(i + 4)); if (t && !BEI.test(t[1])) t = null } r = t && t[0] ? { gi: t[0], q: t[1] } : null; cache.set(n, r) } return r }
   const key = n => 'g_' + slug(n || ''), own = n => S.gi[key(n)], on = () => !!S.gi.on;
   /* Ein Eintrag {n, a, c, items?}: gi, gl, q = Quelle, wenig = kaum Kohlenhydrate, teil = Anteil der Kohlenhydrate mit bekanntem GI */
   function of(x) {
