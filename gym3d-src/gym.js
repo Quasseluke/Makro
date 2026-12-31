@@ -8,6 +8,7 @@ import { avocado } from './avo.js';
 import { THINGS, build, buildRoom } from './geraete.js';
 export { THINGS };
 export { figur } from './figur.js';
+import { AKT, PAUSE, zieh, haltung } from './tanz.js';
 /* Raumgrößen in m. Ohne eigene Wahl (o.size) wächst der Raum mit dem Level bis Stufe 3 */
 export const SIZES = [[5.1, 4.8], [6, 5.4], [6.9, 6], [7.8, 6.9], [9, 7.8], [10.5, 9], [12, 10.5], [14, 12]], stufe = l => l < 5 ? 0 : l < 10 ? 1 : l < 18 ? 2 : 3;
 const byId = Object.fromEntries(THINGS.map(x => [x.id, x])), ease = t => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k, both = (x, y, z) => [[-x, y, z], [x, y, z]];
@@ -94,19 +95,22 @@ export function create(o) {
   const blend = (a, b, k) => { const n = (q, i, j) => q[i][j], arr = f => [0, 1].map(i => [0, 1, 2].map(j => lerp(n(a[f], i, j), n(b[f], i, j), k))), one = (f, d) => lerp(a[f] ?? d, b[f] ?? d, k), tri = (f, d) => [0, 1, 2].map(j => lerp((a[f] || d)[j], (b[f] || d)[j], k)); return { P: a.P.clone().lerp(b.P, k), Q: a.Q.clone().slerp(b.Q, k), hands: arr('hands'), feet: arr('feet'), elbow: tri('elbow', [1, -.6, -.2]), knee: tri('knee', [.3, .2, 1]), sy: one('sy', .6), footR: one('footR', 0), toe: one('toe', .22), face: k < .5 ? a.face : b.face, lie: k > .5 ? b.lie : a.lie } };
   const gait = t => { const w = t * 8, k = i => { const a = w + i * PI; return [(i ? 1 : -1) * .16, -.44 + Math.max(0, -Math.sin(a)) * .13, Math.cos(a) * .17] }; return { p: [0, .44 + Math.abs(Math.sin(w)) * .03, 0], rx: .05, hands: [[-.44, .34 + .02, .12 - Math.cos(w) * .2], [.44, .36, .12 + Math.cos(w) * .2]], feet: [k(0), k(1)], elbow: [.7, -.7, -.7], knee: [.1, .2, 1], fr: [Math.max(0, -Math.sin(w)) * .5, Math.max(0, Math.sin(w)) * .5], face: 'froh', sy: .6, toe: .06 } };
   const show = q => { avo.root.position.copy(q.P); avo.root.quaternion.copy(q.Q); avo.set(q) };
-  const idle = t => ({ ...STAND, p: [0, .44 + Math.sin(t * 2) * .006, 0], hands: [[-.44, .34, .1], [.5 + Math.sin(t * 7) * .05, t % 6 < 2.2 ? .98 : .34, t % 6 < 2.2 ? .12 : .1]], elbow: t % 6 < 2.2 ? [1, -.3, 0] : [.8, -.8, -.4], face: t % 6 < 2.2 ? 'auf' : 'froh' });
+  /* Pause: eine Bewegung nach der anderen, h = Blickrichtung */
+  let pz = null; const pause = (x, z, h) => { if (!pz || now > pz.bis || now < pz.ab) pz = { n: zieh(PAUSE), ab: now, vor: pz?.q || null, q: null, bis: 0 }; if (!pz.bis) pz.bis = now + AKT[pz.n][0] + .9; const u = Math.min(1, (now - pz.ab) / AKT[pz.n][0]), q = u < 1 ? haltung(pz.n, u) : { ...STAND, p: [0, .44 + Math.sin(now * 2) * .006, 0] }, c = Math.cos(h), s = Math.sin(h), w = { ...q, fr: q.fr || [0, 0], P: V(x + (q.p[0] || 0) * c + (q.p[2] || 0) * s, q.p[1], z - (q.p[0] || 0) * s + (q.p[2] || 0) * c), Q: new T.Quaternion().setFromEuler(E.set(q.rx || 0, h + (q.rot || 0), q.rz || 0)) }; const r = pz.ist ? { ...blend(pz.ist, w, .45), fr: w.fr, face: w.face } : w; pz.ist = r; return r };
   function act(dt) {
-    me.t += dt; if (editing) return show(ground(me.x, me.z, az, idle(now)));
+    me.t += dt; if (editing) return show(pause(me.x, me.z, az));
     if (want) { const w = want; want = null; if (me.mode !== 'tu' || me.item !== w) { next(w) } }
+    /* Nach der Übung kurz verschnaufen, zum Zuschauer gedreht */
+    if (me.mode === 'ruh') { let d = az - me.h; d = Math.atan2(Math.sin(d), Math.cos(d)); me.h += d * Math.min(1, dt * 5); if (pz && now > pz.bis - .5) { pz = null; next(); return show(ground(me.x, me.z, me.h)) } return show(pause(me.x, me.z, me.h)) }
     if (me.mode === 'geh') {
-      if (!me.goal) { if (me.t > 1.5) next(); return show(ground(me.x, me.z, me.h, idle(now))) } if (!items[me.goal.id]) return next();
+      if (!me.goal) { if (me.t > 1.5) next(); return show(pause(me.x, me.z, me.h)) } if (!items[me.goal.id]) return next();
       let s = dt * 1.35; while (s > 0 && me.path.length) { const [x, z] = me.path[0], d = Math.hypot(x - me.x, z - me.z); if (d > .02) { let dh = Math.atan2(x - me.x, z - me.z) - me.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); me.h += dh * Math.min(1, dt * 9) } if (d <= s) { me.x = x; me.z = z; me.path.shift(); s -= d } else { me.x += (x - me.x) / d * s; me.z += (z - me.z) / d * s; s = 0 } }
       if (me.path.length) return show(ground(me.x, me.z, me.h, gait(now))); me.item = me.goal.id; me.v = me.goal.v; me.mode = 'auf'; me.t = 0; me.from = ground(me.x, me.z, me.h); say(me.goal);
     }
     const it = items[me.item]; if (!it) return next(); const x = it.ex[me.v] || Object.values(it.ex)[0], long = x.lauf ? 13 : Math.max(5, Math.round(14 / x.T)) * x.T;
     if (me.mode === 'auf') { const k = Math.min(1, me.t / .7), q = blend(me.from, poseOf(it, 0, 0), ease(k)); if (k < .5 && !x.lauf) { it.home(); if (HANTEL.includes(me.item) || me.item === 'kugel') poseOf(it, 0, 0) } q.P.y += Math.sin(k * PI) * .22; show(q); if (k === 1) { me.mode = 'tu'; me.t = 0 } return }
     if (me.mode === 'tu') { if (me.t >= long) { me.mode = 'ab'; me.from = poseOf(it, 0, 0); me.t = 0; it.home(); } else return show(poseOf(it, (1 - Math.cos(me.t * 2 * PI / x.T)) / 2, me.t)) }
-    if (me.mode === 'ab') { const [a, b] = spotOf(me.item), k = Math.min(1, me.t / .6), q = blend(me.from, ground(a, b, me.h), ease(k)); q.P.y += Math.sin(k * PI) * .2; show(q); if (k === 1) { me.x = a; me.z = b; next() } }
+    if (me.mode === 'ab') { const [a, b] = spotOf(me.item), k = Math.min(1, me.t / .6), q = blend(me.from, ground(a, b, me.h), ease(k)); q.P.y += Math.sin(k * PI) * .2; show(q); if (k === 1) { me.x = a; me.z = b; if (Math.random() < .7) { me.mode = 'ruh'; me.t = 0; pz = null } else next() } return }
   }
 
   /* ---------- Einrichten ---------- */

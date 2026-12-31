@@ -149,17 +149,17 @@ const zuhause = (() => {
   const umBox = el('div', null, 'ovl'); umBox.id = 'umBox'; umBox.hidden = true; umBox.setAttribute('role', 'dialog'); umBox.setAttribute('aria-modal', 'true'); umBox.setAttribute('aria-label', 'Avocado umziehen'); let fig = null, um = false;
   umBox.innerHTML = '<div class="card"><div id="umS"><div id="umB"></div><div id="umF"></div><div class="chip" id="umT" role="status"></div><button type="button" id="umX" aria-label="Schließen">✕</button></div><div id="umL"></div><div id="umU"><span class="mut" id="umN"></span><button type="button" class="p" id="umOk">Fertig</button></div></div>'; document.body.append(umBox);
   const modul = () => import(new URL(SRC, location.href.split(/[?#]/)[0]).href);
-  function umBild(o) {
+  function umBild(o, aus) {
     const on = wears(), b = garderobe.BG[['beach', 'city', 'space'].find(x => on.has(x))]; $('umB').innerHTML = b ? `<svg viewBox="70 0 212 212" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="umG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b.sky[0]}"/><stop offset="1" stop-color="${b.sky[1]}"/></linearGradient></defs><path d="M0 0H360V212H0z" fill="url(#umG)"/>${b.art}</svg>` : '';
-    if (fig) fig.wear(on, o?.g); else $('umF').innerHTML = cut(gymArt('push', true));
+    if (fig) fig.wear(on, aus ? 'aus' : o && { id: o.id, g: o.g }); else $('umF').innerHTML = cut(gymArt('push', true));
     const v = extras.level(), L = $('umL'), nx = OUT.find(x => x.l > v.l), y = L.scrollTop; $('umN').textContent = nx ? `Als Nächstes: ${nx.i} ${nx.n} ab Level ${nx.l}` : 'Du hast alle Teile!';
     L.replaceChildren(...OUT.filter(x => x.l <= v.l).map(x => { const b = btn('', () => umTeil(x)); b.append(el('span', x.i), x.n); b.setAttribute('aria-pressed', extras.worn(x.g) === x.id); return b })); L.scrollTop = y;
   }
   /* Den Kopf braucht sie immer, sonst zieht nochmal tippen das Teil wieder aus */
-  function umTeil(o, an = extras.worn(o.g) !== o.id) { extras.wear(o, an); um = true; const da = extras.worn(o.g) === o.id; $('umT').textContent = `${o.i} ${o.n}${da ? '' : ' ausgezogen'}`; $('umT').hidden = false; umBild(o) }
+  function umTeil(o, an = extras.worn(o.g) !== o.id) { extras.wear(o, an); um = true; const da = extras.worn(o.g) === o.id; $('umT').textContent = `${o.i} ${o.n}${da ? '' : ' ausgezogen'}`; $('umT').hidden = false; umBild(o, !da) }
   async function umziehen(o, an) {
-    if (!umBox.hidden) return; umBox.hidden = false; $('umT').hidden = true; G?.halt(true); if (fig) fig.start(); o ? umTeil(o, an) : umBild(); $('umL').querySelector('[aria-pressed=true]') && ($('umL').scrollTop = 0); if (fig || flat) return;
-    try { const m = await modul(); if (!fig) { const f = $('umF'); f.replaceChildren(); fig = m.figur(f, calm.matches); fig.el.addEventListener('webglcontextlost', () => { fig = null; $('umF').replaceChildren(); if (!umBox.hidden) umBild() }) } if (!umBox.hidden) { fig.start(); umBild(o) } } catch (e) { console.info('3D geht hier nicht', e?.message); if (!fig) $('umF').innerHTML = cut(gymArt('push', true)) }
+    if (!umBox.hidden) return; umBox.hidden = false; $('umT').hidden = true; G?.halt(true); if (fig) fig.start(); if (o) umTeil(o, an); else { umBild(); fig?.gruss() } $('umL').querySelector('[aria-pressed=true]') && ($('umL').scrollTop = 0); if (fig || flat) return;
+    try { const m = await modul(); if (!fig) { const f = $('umF'); f.replaceChildren(); fig = m.figur(f, calm.matches); fig.el.addEventListener('webglcontextlost', () => { fig = null; $('umF').replaceChildren(); if (!umBox.hidden) umBild() }) } if (!umBox.hidden) { fig.start(); umBild(o, o && extras.worn(o.g) !== o.id); if (!o) fig.gruss() } } catch (e) { console.info('3D geht hier nicht', e?.message); if (!fig) $('umF').innerHTML = cut(gymArt('push', true)) }
   }
   function umZu() { if (umBox.hidden) return; umBox.hidden = true; fig?.stop(); G?.halt(false); if (um) { um = false; extras.redraw(); if (!box.hidden) $('wegA').innerHTML = cut(gymArt('curl')) } key = ''; card() }
   $('umX').onclick = $('umOk').onclick = umZu; umBox.addEventListener('click', e => { if (e.target === umBox) umZu() }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && !umBox.hidden) { e.stopImmediatePropagation(); umZu() } }, true);
@@ -177,7 +177,7 @@ const zuhause = (() => {
     return [p, g, el('p', `${own} von ${ROOM.length} Sachen freigeschaltet. ${must ? '' : 'Nochmal tippen räumt den Platz leer. '}Durchs Fenster siehst du den Hintergrund aus der Kleidung.`, 'mut')];
   }
   /* ---------- 3D ---------- */
-  const SRC = 'gym3d.js?v=2026-12-31-1650', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { G.zoom(); lupe() }), gross = btn('⛶', () => edit(null, true)), lupe = () => { const z = G?.zoomed; near.textContent = z ? '↔︎' : '🔍'; near.setAttribute('aria-label', z ? 'Ganzes Gym zeigen' : 'Näher ran') }; stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = gross.hidden = true; gross.style.top = '62px'; gross.setAttribute('aria-label', 'Gym im Vollbild');
+  const SRC = 'gym3d.js?v=2026-12-31-1657', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { G.zoom(); lupe() }), gross = btn('⛶', () => edit(null, true)), lupe = () => { const z = G?.zoomed; near.textContent = z ? '↔︎' : '🔍'; near.setAttribute('aria-label', z ? 'Ganzes Gym zeigen' : 'Näher ran') }; stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = gross.hidden = true; gross.style.top = '62px'; gross.setAttribute('aria-label', 'Gym im Vollbild');
   let G = null, job = null, flat = false;
   const own = F => new Set(GEAR.filter(x => free(x, F)).map(x => x.id)), wears = () => new Set([...new Set(OUT.map(o => o.g))].map(extras.worn).filter(Boolean));
   /* Heute dran: laufendes oder fertiges Training von heute, sonst die Vorlage für heute */
@@ -248,6 +248,6 @@ const zuhause = (() => {
     const ok = () => { put('kal_room', JSON.stringify(['3d', ...new Set([...(seen || []).filter(k => k !== '3d'), ...mine.map(x => x.k)])])); extras.draw() }, one = neu[0];
     return [{ k: 'g' + (first ? '3d' : neu.map(x => x.k).join()), i: '🏠', t: first ? 'Neu: Das Gym deiner Avocado ist jetzt in 3D, mit Geräten zum Trainieren!' : neu.length === 1 ? `Neu fürs Avocado-Gym: ${one.i} ${one.n}` : `${neu.length} neue Sachen fürs Avocado-Gym!`, b: [['Ausblenden', ok], ['Ansehen', () => { ok(); show('me'); scrollTo(0, 0); if (!first && one) edit(one.t) }, 'p']] }];
   });
-  return { card, way, edit, umziehen, ROOM, SLOT, GEAR, SRC, get gym() { return G } };
+  return { card, way, edit, umziehen, get figur() { return fig }, ROOM, SLOT, GEAR, SRC, get gym() { return G } };
 })();
 redrawAll();
