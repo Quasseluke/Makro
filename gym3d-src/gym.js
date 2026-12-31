@@ -7,6 +7,7 @@ import { T, V, PI, mat, glow, M, bake, frei } from './bau.js';
 import { avocado } from './avo.js';
 import { THINGS, build, buildRoom } from './geraete.js';
 export { THINGS };
+export { figur } from './figur.js';
 /* Raumgrößen in m. Ohne eigene Wahl (o.size) wächst der Raum mit dem Level bis Stufe 3 */
 export const SIZES = [[5.1, 4.8], [6, 5.4], [6.9, 6], [7.8, 6.9], [9, 7.8], [10.5, 9], [12, 10.5], [14, 12]], stufe = l => l < 5 ? 0 : l < 10 ? 1 : l < 18 ? 2 : 3;
 const byId = Object.fromEntries(THINGS.map(x => [x.id, x])), ease = t => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k, both = (x, y, z) => [[-x, y, z], [x, y, z]];
@@ -134,7 +135,7 @@ export function create(o) {
   /* ---------- Bild für Bild, höchstens 30 je Sekunde und nur wenn man es sieht ---------- */
   let seen = true, last = 0, raf = 0; const io = window.IntersectionObserver && new IntersectionObserver(l => { seen = l.at(-1).isIntersecting; wake() }); io?.observe(cv);
   function draw() { aim(); r.render(S, cam) }
-  const live = () => !dead && host?.isConnected && seen && !document.hidden && cv.offsetParent !== null;
+  let ruht = false; const live = () => !dead && !ruht && host?.isConnected && seen && !document.hidden && cv.offsetParent !== null;
   function frame(t) {
     raf = 0; if (!live()) { last = 0; return } raf = requestAnimationFrame(frame); if (last && t - last < 30) return; const dt = last ? Math.min(.1, (t - last) / 1000) : .033; last = t; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true }
     if (o.calm && !dirty && Math.abs(zoom - zoomT) < .002) return; dirty = false; const step = o.calm ? 0 : dt; now += step;
@@ -160,6 +161,8 @@ export function create(o) {
     place(id) { let n = 1; if (!pos[id]) { const [cx, cz] = zoom > 1.4 ? [(foc.x + X / 2) * 100, (foc.z + Z / 2) * 100] : [X * 55, Z * 55]; let p = spot(id, pos, cx, cz, [0, 1]); while (!p && idx() < SIZES.length - 1) { api.grow(1); n = 2; p = spot(id, pos, X * 55, Z * 55, [0, 1]) } if (!p) return 0; pos[id] = p; sync(); saved() } pickItem(id); return n },
     /* Raum eine Stufe größer oder kleiner. false, wenn dann etwas keinen Platz mehr hat */
     grow(d) { const i = idx() + d; if (i < 0 || i >= SIZES.length) return false; if (d < 0) { const a = [X, Z]; [X, Z] = SIZES[i]; const all = { ...pos }; let [p, weg] = setzen(all); if (weg.length) { p = stopf(Object.keys(all).filter(k => all[k])); if (!p) { [X, Z] = a; return false } } [X, Z] = a; if (eigen()) o.gym = { ...o.gym, ...p } } update({ size: i }); pickItem(null); o.onSize?.(i); if (eigen()) saved(); return true },
+    /* anhalten, solange ein Fenster davor ist */
+    halt(v) { ruht = v; if (!v) wake() },
     get stufe() { return idx() }, get max() { return SIZES.length - 1 },
     tidy() { const p = reihen(Object.keys(pos).filter(k => pos[k])); if (!p) return false; pos = p; sync(); pickItem(null); saved(); return true },
     drop(id = sel) { if (!id) return; delete pos[id]; (o.gym ||= {})[id] = 0; sync(); pickItem(null); saved() },

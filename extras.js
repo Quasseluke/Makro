@@ -81,7 +81,7 @@ const extras = (() => {
     $('lvArt').innerHTML = gymArt('push'); $('lvArt').append(el('div', 'Geschafft', 'k'), el('div', 'Level ' + v.l, 't'), el('div', RANK.find(r => v.l >= r[0])[1], 'x'));
     $('lvTxt').textContent = neu.length ? `Neu für deine Avocado: ${neu.map(o => o.i + ' ' + o.n).join(', ')}.` : 'Weiter so! Beim nächsten Teil sagen wir dir Bescheid.';
     $('lvYes').textContent = neu.length ? 'Anziehen' : 'Weiter'; $('lvNo').hidden = !neu.length;
-    $('lvYes').onclick = () => { for (const o of neu) if (o.g !== 'skin' || neu.length === 1) wear(o); up.hidden = true; redraw(); avoCard() };
+    $('lvYes').onclick = () => { for (const o of neu) if (o.g !== 'skin' || neu.length === 1) wear(o); up.hidden = true; redraw(); avoCard(); if (neu.length && typeof zuhause !== 'undefined') zuhause.umziehen() };
     $('lvNo').onclick = () => up.hidden = true; up.hidden = false;
   }
   const logo = document.querySelector('header .logo'); logo.style.cursor = 'pointer'; logo.onclick = () => show('me'); const lvb = el('span', '', 'lvb'); logo.append(lvb);
