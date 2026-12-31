@@ -18,7 +18,7 @@ const trainExtra = (() => {
   function load(weeks) {
     const a = new Date(monday(Date.now())); a.setDate(a.getDate() - 7 * weeks); const e = new Date(a); e.setDate(e.getDate() + 7); const n = {};
     for (const w of hist()) if (w.date >= a.getTime() && w.date < e.getTime()) for (const x of w.ex) {
-      const s = x.sets.filter(q => !q.w).length, f = FIG3[x.id], keys = l => (l || '').split(', ').map(q => KEY[q]).filter(Boolean), m = f ? keys(f[0]) : GROUP[ex(x.id).m] || [], h = f ? keys(f[1]) : [];
+      const s = x.sets.filter(q => !q.w).length, f = figOf(x.id), keys = l => (l || '').split(', ').map(q => KEY[q]).filter(Boolean), m = f ? keys(f[0]) : GROUP[ex(x.id).m] || [], h = f ? keys(f[1]) : [];
       for (const k of m) n[k] = (n[k] || 0) + s; for (const k of h) if (!m.includes(k)) n[k] = (n[k] || 0) + s / 2;
     }
     return n;
@@ -56,7 +56,7 @@ const trainExtra = (() => {
   }
   function edit() {
     const used = {}; for (const w of hist()) for (const e of w.ex) if (!timed(e.id)) used[e.id] = (used[e.id] || 0) + 1;
-    const mine = Object.keys(used).sort((a, b) => used[b] - used[a]), rest = exList().filter(e => !used[e.id] && !timed(e.id) && e.m !== 'Cardio'), o = id => `<option value="${esc(id)}">${esc(ex(id).n)}</option>`;
+    const mine = Object.keys(used).sort((a, b) => used[b] - used[a]), rest = exList().filter(e => !e.gone && !used[e.id] && !timed(e.id) && e.m !== 'Cardio'), o = id => `<option value="${esc(id)}">${esc(ex(id).n)}</option>`;
     open(`<h2 style="margin-top:0">Neues Kraftziel</h2><label class="mut">Übung<select id="gEx">${mine.length ? `<optgroup label="Deine Übungen">${mine.map(o).join('')}</optgroup>` : ''}<optgroup label="Alle Übungen">${rest.map(e => o(e.id)).join('')}</optgroup></select></label><div class="row"><label class="mut g">Gewicht in kg<input id="gKg" inputmode="decimal"></label><label class="mut g">Wiederholungen<input id="gR" inputmode="numeric" value="1"></label></div><p class="mut" id="gMsg" role="status"></p><button class="p w" data-g="save">Speichern</button>${close()}`);
     const show = () => { const r = records($('#gEx').value); $('#gMsg').textContent = r.kg ? `Dein Rekord: ${fmt(r.kg)} kg, geschätztes Maximum ${fmt(Math.round(r.one * 2) / 2)} kg` : 'Diese Übung hast du noch nicht eingetragen.' };
     $('#gEx').onchange = show; show();

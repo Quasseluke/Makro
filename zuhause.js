@@ -150,11 +150,11 @@ const zuhause = (() => {
     return [p, g, el('p', `${own} von ${ROOM.length} Sachen freigeschaltet. ${must ? '' : 'Nochmal tippen räumt den Platz leer. '}Durchs Fenster siehst du den Hintergrund aus der Kleidung.`, 'mut')];
   }
   /* ---------- 3D ---------- */
-  const SRC = 'gym3d.js?v=2026-12-30-1326', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { const z = G.zoom(); near.textContent = z > 1.3 ? '↔︎' : '🔍'; near.setAttribute('aria-label', z > 1.3 ? 'Ganzes Gym zeigen' : 'Näher ran') }); stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = true; near.setAttribute('aria-label', 'Näher ran');
+  const SRC = 'gym3d.js?v=2026-12-31-1026', stage = el('div'), chip = el('div', '', 'chip'), near = btn('🔍', () => { const z = G.zoom(); near.textContent = z > 1.3 ? '↔︎' : '🔍'; near.setAttribute('aria-label', z > 1.3 ? 'Ganzes Gym zeigen' : 'Näher ran') }); stage.id = 'gymStage'; chip.style.cssText = 'left:10px;top:12px'; chip.hidden = near.hidden = true; near.setAttribute('aria-label', 'Näher ran');
   let G = null, job = null, flat = false;
   const own = F => new Set(GEAR.filter(x => free(x, F)).map(x => x.id)), wears = () => new Set([...new Set(OUT.map(o => o.g))].map(extras.worn).filter(Boolean));
   /* Heute dran: laufendes oder fertiges Training von heute, sonst die Vorlage für heute */
-  function jobs() { const { act, done, sel, names, rest } = gymDay(today()), l = act?.ex || done[0]?.ex || (rest ? null : sel?.ex) || []; return l.map(e => ({ id: e.id, name: names[e.id]?.[0]?.replace(/ *\([^)]*\)$/, '') })).filter(j => j.name) }
+  function jobs() { const { act, done, sel, names, rest } = gymDay(today()), l = act?.ex || done[0]?.ex || (rest ? null : sel?.ex) || []; return l.map(e => ({ id: e.id, a: names[e.id]?.[3], m: names[e.id]?.[1], name: names[e.id]?.[0]?.replace(/ *\([^)]*\)$/, '') })).filter(j => j.name) }
   const state = () => { const on = wears(), F = stats(), pick = s => inRoom(s)?.id || ''; return { level: F.level, on, view: ['beach', 'city', 'space'].find(x => on.has(x)) || 'berge', room: Object.fromEntries(WALLS.map(s => [s, pick(s)])), gym: { ...S.gym }, free: own(F), wish: [S.room.matte ?? 'rot', S.room.pflanze ?? 'kaktus', S.room.extra, S.room.tier, S.room.hantel].filter(Boolean), jobs: jobs(), calm: calm.matches } };
   function keep(g) { if (!Object.keys(g).length) { for (const k of Object.keys(S.gym)) { delete S.gym[k]; save('gym', k) } return } for (const k in g) if (JSON.stringify(S.gym[k]) !== JSON.stringify(g[k])) { S.gym[k] = g[k] ? { ...g[k] } : 0; save('gym', k) } }
   const NAMES = Object.fromEntries(GEAR.map(x => [x.id, x]));
