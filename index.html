@@ -1736,7 +1736,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-31-1322';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-31-1417';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1759,6 +1759,6 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 <script src="ki.js?v=2026-12-30-0935"></script>
 <script src="unterwegs.js?v=2026-12-30-0935"></script>
 <script src="jahr.js?v=2026-12-31-1322"></script>
-<script src="zuhause.js?v=2026-12-31-1026"></script>
+<script src="zuhause.js?v=2026-12-31-1417"></script>
 </body>
 </html>

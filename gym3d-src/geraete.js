@@ -1,17 +1,8 @@
 /* Geräte, Hanteln, Deko und Raum in 3D. Jede Sache ist um ihren Mittelpunkt gebaut, vorne ist +z.
    ex = Übungen: (u, t, avo) → Pose der Avocado im Koordinatensystem des Geräts, u läuft 0 → 1 → 0 je Wiederholung. */
 import { T, V, PI, mat, glow, M, add, box, cyl, ball, cap, tor, lathe, rod, grp, tex, sign, bake } from './bau.js';
-const two = f => { f(-1); f(1) }, RED = '#e5484d', BLUE = '#4f80ff';
-const post = (g, x, z, h, w = .075, y = 0) => add(g, box(w, h, w, .012), M.frame, x, y + h / 2, z);
-/* Punkt im Gerät → Punkt am Körper, wenn dieser bei p steht und um rx gekippt ist */
-const loc = (p, rx, x, y, z) => { const dy = y - p[1], dz = z - p[2], c = Math.cos(rx), s = Math.sin(rx); return [x - p[0], dy * c + dz * s, -dy * s + dz * c] };
-const both = (x, y, z) => [[-x, y, z], [x, y, z]], mix = (a, b, u) => a + (b - a) * u;
-function plate(p, r, w, c, x, y, z) { const g = grp(p, x, y, z); g.rotation.z = PI / 2; add(g, lathe([[0, -w / 2], [r * .93, -w / 2], [r, -w * .3], [r, w * .3], [r * .93, w / 2], [r * .8, w / 2], [r * .74, w * .28], [r * .4, w * .28], [r * .34, w / 2], [0, w / 2]]), mat(c, .5)); add(g, cyl(r * .16, w * 1.05), M.chrome) }
-export function barbell(p, [c1, c2], len = 2.05) { const g = grp(p, 0, 0, 0, 1); rod(g, V(-len / 2, 0, 0), V(len / 2, 0, 0), .017, M.chrome); two(s => { rod(g, V(s * (len / 2 - .34), 0, 0), V(s * len / 2, 0, 0), .028, M.chrome); plate(g, .23, .065, c1, s * (len / 2 - .3), 0, 0); plate(g, .19, .065, c2, s * (len / 2 - .225), 0, 0); add(g, cyl(.045, .035), M.gold, s * (len / 2 - .17), 0, 0, 0, 0, PI / 2) }); return g }
-export function dumbbell(p, c = BLUE, k = 1) { const g = grp(p); g.scale.setScalar(k); rod(g, V(-.1, 0, 0), V(.1, 0, 0), .02, M.chrome); two(s => add(g, cyl(.082, .085, .082, 6), mat(c, .5), s * .115, 0, 0, 0, 0, PI / 2)); return g }
-export const kettle = (p, x, z, c, k = 1) => { const g = grp(p, x, 0, z); g.scale.setScalar(k); add(g, ball(.13), mat(c, .45), 0, .125, 0); add(g, tor(.075, .02, PI * 1.25), M.black, 0, .27, 0, 0, 0, -.39); return g };
-/* Seil zwischen zwei Punkten, wird je Bild neu gespannt */
-const rope = p => { const o = add(p, cyl(.009, 1, .009, 8), M.black); o.userData.move = 1; return (a, b) => { o.position.copy(a).add(b).multiplyScalar(.5); const d = b.clone().sub(a); o.scale.y = d.length(); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()) } };
+import { two, post, loc, both, mix, plate, barbell, dumbbell, kettle, rope, RED, BLUE } from './teile.js';
+import { MEHR, DEKO2, MEHRDEKO } from './maschinen.js';
 const stand = { feet: both(.2, -.44, 0) };
 
 const bench = g => { add(g, box(.36, .1, 1.35, .045), M.pad, 0, .46, 0); add(g, box(.07, .07, 1.15), M.frame, 0, .37, 0); two(s => { post(g, 0, s * .5, .36); add(g, box(.52, .06, .08), M.frame, 0, .03, s * .5) }) };
@@ -108,9 +99,9 @@ const DEKO = {
 
 /* ---------- Maße und Bauplan: [Kennung, Breite, Tiefe, Bau]. Namen und Freischalten stehen in zuhause.js (GEAR) ---------- */
 export const THINGS = [
-  ['bank', 2.1, 1.6, bank], ['yoga', 1, 2, yoga], ['rack', 2.1, 1.35, rack], ['platte', 2.3, 1.3, platte], ['latzug', 1.35, 1.75, latzug], ['kabel', 2.9, 1, kabel], ['presse', 1.75, 2.7, presse], ['boxsack', 1.5, 1.05, boxsack], ['lauf', .9, 2, lauf], ['ringe', 1.9, .9, ringe], ['klein', 1.85, 1, hantel(2)], ['kugel', 1.2, .8, kugel], ['gross', 1.85, 1, hantel(3)], ['golden', 1.85, 1, hantel(3, 1)], ['rot', 2.3, 1.6], ['kaktus', .55, .4], ['ball', .65, .65], ['welle', 2.3, 1.6], ['kern', 1.5, 2], ['topf', .7, .7], ['palme', .8, .8], ['shaker', .5, .5], ['radio', .6, .4], ['eisbad', 1.55, 1.15], ['kroete', .5, .65], ['katze', .4, .55], ['papagei', .55, .45], ['hund', .45, .85]
+  ['bank', 2.1, 1.6, bank], ['yoga', 1, 2, yoga], ['rack', 2.1, 1.35, rack], ['platte', 2.3, 1.3, platte], ['latzug', 1.35, 1.75, latzug], ['kabel', 2.9, 1, kabel], ['presse', 1.75, 2.7, presse], ['boxsack', 1.5, 1.05, boxsack], ['lauf', .9, 2, lauf], ['ringe', 1.9, .9, ringe], ['klein', 1.85, 1, hantel(2)], ['kugel', 1.2, .8, kugel], ['gross', 1.85, 1, hantel(3)], ['golden', 1.85, 1, hantel(3, 1)], ...MEHR, ['rot', 2.3, 1.6], ['kaktus', .55, .4], ['ball', .65, .65], ['welle', 2.3, 1.6], ['kern', 1.5, 2], ['topf', .7, .7], ['palme', .8, .8], ['shaker', .5, .5], ['radio', .6, .4], ['eisbad', 1.55, 1.15], ['kroete', .5, .65], ['katze', .4, .55], ['papagei', .55, .45], ['hund', .45, .85], ...MEHRDEKO
 ].map(([id, w, d, make]) => ({ id, w, d, flat: ['rot', 'welle', 'kern'].includes(id), sport: !!make, make }));
-export function build(x, avo) { const g = new T.Group(), L = []; let r = {}; if (x.make) r = x.make(g, avo); else DEKO[x.id](g, L); bake(g); return { g, tick: t => L.forEach(f => f(t)), ...r } }
+export function build(x, avo) { const g = new T.Group(), L = []; let r = {}; if (x.make) r = x.make(g, avo); else (DEKO[x.id] || DEKO2[x.id])(g, L); bake(g); return { g, tick: t => L.forEach(f => f(t)), ...r } }
 
 /* ---------- Raum ---------- */
 const WALL = { blau: ['#5661ad', '#4c569e'], wald: ['#3f8062', '#387357'], nacht: ['#342a66', '#2c2358'], gold: ['#c08c2a', '#ad7d22'], ziegel: ['#b0604a', '#a45843'] };
@@ -134,8 +125,10 @@ export function buildRoom(X, Z, o, view) {
   wl(X, .14, w1, 0, -Z / 2 - .07); wl(.14, Z + .14, w2, -X / 2 - .07, -.07); const tr = mat(o.wand === 'gold' ? '#fff0c0' : '#f0f2f7', .6); add(g, box(X, .12, .035, .008), tr, 0, .06, -Z / 2 + .018); add(g, box(.035, .12, Z, .008), tr, -X / 2 + .018, .06, 0);
   if (o.wand === 'nacht') for (const [c, y] of [['#ff5cc8', 2.36], ['#5ce1ff', 2.28]]) { add(g, box(X, .028, .02, .008), glow(c), 0, y, -Z / 2 + .012).castShadow = false; add(g, box(.02, .028, Z, .008), glow(c), -X / 2 + .012, y, 0).castShadow = false } if (o.wand === 'gold') for (let i = 0; i < X / .5 - .5; i++) add(g, box(.05, 2.3, .01, .004), mat('#e8c25e', .4, .4), -X / 2 + .3 + i * .5, 1.3, -Z / 2 + .006).castShadow = false;
   /* Fenster links */
-  const wz = -Z * .06; sign(g, 1.7, 1.2, tex(340, 240, VIEW[view] || VIEW.berge), -X / 2 + .012, 1.6, wz, PI / 2, 1); for (const [w, h, d] of [[.07, 1.34, .88], [.07, 1.34, -.88], [.05, 1.2, 0]]) add(g, box(.06, h, w, .01), M.white, -X / 2 + .03, 1.6, wz + d); two(s => add(g, box(.06, .07, 1.83, .01), M.white, -X / 2 + .03, 1.6 + s * .63, wz));
-  const at = f => -X / 2 + X * f, bz = -Z / 2;
+  const blick = tex(340, 240, VIEW[view] || VIEW.berge), nf = Math.max(1, Math.round(Z / 5)), fenster = (p, wz) => { sign(p, 1.7, 1.2, blick, .012, 1.6, wz, PI / 2, 1); for (const [w, h, d] of [[.07, 1.34, .88], [.07, 1.34, -.88], [.05, 1.2, 0]]) add(p, box(.06, h, w, .01), M.white, .03, 1.6, wz + d); two(s => add(p, box(.06, .07, 1.83, .01), M.white, .03, 1.6 + s * .63, wz)) }, li = grp(g, -X / 2, 0, 0);
+  for (let i = 0; i < nf; i++) fenster(li, nf === 1 ? -Z * .06 : -Z / 2 + Z * (i + .5) / nf);
+  if (X > 8.5) { const s = grp(g, X / 2 - .62, 0, -Z / 2); two(q => add(s, box(.06, 2.3, .16, .012), M.wood, q * .48, 1.17, .09)); for (let i = 0; i < 12; i++) add(s, cyl(.022, .94, .022, 10), M.wood, 0, .22 + i * .185, .12, 0, 0, PI / 2) }
+  const br = X > 8.5 ? X - 1.4 : X, at = f => -X / 2 + br * f, bz = -Z / 2;
   if (o.ecke === 'spiegel') { const x = at(.3); add(g, box(1.7, 1.45, .04, .02), M.white, x, 1.45, bz + .01); sign(g, 1.6, 1.35, tex(256, 216, (c, W, h) => { sky(c, W, h, '#dbe9fb', '#9fb8dc'); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 12; for (const q of [70, 105]) { c.beginPath(); c.moveTo(q, h); c.lineTo(q + 110, 0); c.stroke() } }), x, 1.45, bz + .035) }
   if (o.ecke === 'uhr') { const x = at(.3), h = [grp(g, x, 1.75, bz + .06, 1), grp(g, x, 1.75, bz + .07, 1)]; add(g, cyl(.36, .06, .36, 40), M.black, x, 1.75, bz + .02, PI / 2); add(g, cyl(.32, .07, .32, 40), M.white, x, 1.75, bz + .02, PI / 2); for (let i = 0; i < 12; i++) add(g, box(.018, .05, .01, .003), M.black, x + Math.sin(i * PI / 6) * .27, 1.75 + Math.cos(i * PI / 6) * .27, bz + .058, 0, 0, -i * PI / 6); add(h[0], box(.03, .17, .01, .004), M.black, 0, .07, 0); add(h[1], box(.02, .25, .01, .004), mat(RED), 0, .11, 0); tk.push(() => { const n = new Date(), m = n.getMinutes() + n.getSeconds() / 60; h[0].rotation.z = -(n.getHours() % 12 + m / 60) * PI / 6; h[1].rotation.z = -m * PI / 30 }) }
   if (o.ecke === 'tv') { const x = at(.3); add(g, box(1.6, .95, .07, .03), M.black, x, 1.65, bz + .04); sign(g, 1.48, .83, tex(340, 192, (c, W, h) => { sky(c, W, h, '#2f7fe0', '#8fd0ff'); hill(c, W, h, '#3f9a5a', [[0, .7], [.5, .6], [1, .72]]); sun(c, W * .8, h * .25, 16, '#fff1b8'); c.fillStyle = '#e5484d'; c.fillRect(0, h - 30, W, 30); c.fillStyle = '#fff'; c.font = '900 19px system-ui,sans-serif'; c.fillText('LIVE  Avocado-Cup', 14, h - 9) }), x, 1.65, bz + .078, 0, 1) }
