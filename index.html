@@ -118,6 +118,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 #season i{animation-name:fall,sway!important;animation-timing-function:linear,ease-in-out!important;animation-iteration-count:infinite,infinite!important;animation-direction:normal,alternate!important}
 @keyframes sway{from{translate:-18px}to{translate:18px}}
 @media(prefers-reduced-motion:reduce){#season{display:none}}
+.mfoot{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 8px;font-size:.86rem}.mbar{display:flex;gap:3px;height:7px}.mbar i{border-radius:9px;min-width:0}.mpct{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;margin-top:8px;color:var(--mut)}.mpct b{font-size:.95rem}
 .mhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}.mhead h2{margin:14px 0 8px}.mhead form{width:100%;margin-bottom:8px}.link{width:auto;background:none;color:var(--mut);font-size:.8rem;padding:4px}
 .row .plusone{color:var(--ac);font-size:1.4rem}
 .wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:12px;text-align:center;font-size:.75rem;color:var(--mut)}
@@ -394,7 +395,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:NaN};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-let S={kauf:{},gym:{},room:{},home:{},vor:{},plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
+let S={gi:{},kauf:{},gym:{},room:{},home:{},vor:{},plan:{},move:{},xp:{},avo:{},badge:{},chal:{},supps:{},taken:{},recipes:{},favs:{},meals:{},imp:{},water:{},days:{},weights:{},products:{},goal:null,profile:null},ref=null,sample=null,scanner=null,code='',seq=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem('kal')||'{}'))}catch(_){}
 $('date').value=today();
 
@@ -810,6 +811,18 @@ function count(to){
   let t0;const tick=t=>{t0??=t;const k=Math.min(1,(t-t0)/800);shown=Math.round(from+(to-from)*(1-(1-k)**3));b.textContent=shown.toLocaleString('de-DE');if(k<1)raf=requestAnimationFrame(tick)};
   raf=requestAnimationFrame(tick);
 }
+/* gi.js und pe.js kommen nach diesem Teil. Beides ist aus, bis man es im Profil einschaltet */
+const xtra=()=>typeof gi!=='undefined'&&typeof pe!=='undefined';
+/* Anteile an den Kalorien in ganzen Prozent, zusammen immer 100 */
+function macroPct(l){
+  const g=['e','c','f'].map((k,i)=>l.reduce((a,x)=>a+(+x[k]||0),0)*[4,4,9][i]),s=g[0]+g[1]+g[2];if(s<1)return null;
+  const p=g.map(v=>v/s*100),r=p.map(Math.floor);for(const i of [0,1,2].sort((a,b)=>p[b]-r[b]-p[a]+r[a]).slice(0,100-r[0]-r[1]-r[2]))r[i]++;return r;
+}
+function mealFoot(l){
+  const p=macroPct(l);if(!p)return null;const d=el('div',null,'mfoot'),bar=el('div',null,'mbar'),t=el('div',null,'mpct');bar.setAttribute('aria-hidden','true');
+  [['Eiweiß','--p'],['Kohlenh.','--c'],['Fett','--f']].forEach(([n,col],i)=>{const b=el('i'),s=el('span',n+' '),v=el('b',p[i]+' %');b.style.cssText=`width:${p[i]}%;background:var(${col})`;v.style.color=`var(${col})`;bar.append(b);s.append(v);t.append(s)});
+  d.append(bar,t);if(xtra())for(const x of [pe.meal(l),gi.meal(l)])if(x)d.append(x);return d;
+}
 function render(){
   adapt();const day=$('date').value,fut=day>today(),items=(fut?S.vor:S.days)[day]||[],plan=S.profile?calculate(S.profile):null;if(plan)S.goal=plan.goal;
   const t=items.reduce((a,x)=>({k:a.k+x.k,e:a.e+x.e,c:a.c+x.c,f:a.f+x.f}),{k:0,e:0,c:0,f:0});
@@ -826,11 +839,12 @@ function render(){
     const d=el('div'),m=el('div',null,'meter'),i=el('i'),max=plan?.[x],now=max?Math.min(100,t[x]/max*100):0;
     d.style.setProperty('--col',`var(${col})`);i.style.setProperty('--from',(prev[x]||0)+'%');i.style.width=now+'%';prev[x]=now;m.append(i);
     d.append(el('div',Math.round(t[x])+' g','v'),el('div',n,'mut'),m,el('div',max?'von '+max+' g':'','mut of'));return d}));
+  if(xtra()){gi.btn();pe.btn();gi.day(items);pe.day(items)}
   week();gym();water();supps();
   $('list').replaceChildren(...(items.length?[...MEALS,undefined].flatMap(m=>{const g=items.map((x,i)=>[x,i]).filter(([x])=>x.m===m);return g.length?[mealHead(m,g.map(y=>y[0])),...g.map(([x,i])=>{
     const r=el('div',null,'row'),d=el('button'),b=el('button','✕');
-    d.className='info';d.type='button';d.onclick=()=>{current={x,day};detail(x)};d.append(el('div',x.n),el('div',`${x.a} ${x.u||'g'} · ${Math.round(x.k)} kcal · E ${Math.round(x.e)} · K ${Math.round(x.c)} · F ${Math.round(x.f)}`,'mut'));
-    b.setAttribute('aria-label',x.n+' löschen');b.onclick=()=>{items.splice(i,1);save('days',day);render()};r.append(el('span',emoji(x.n),'ico'),d,b);return r})]:[]}):[el('p',fut?'Noch nichts geplant. Tipp unten auf +, um etwas hinzuzufügen.':'Noch nichts eingetragen.','mut')]));
+    d.className='info';d.type='button';d.onclick=()=>{current={x,day};detail(x)};d.append(el('div',x.n),el('div',`${x.a} ${x.u||'g'} · ${Math.round(x.k)} kcal · E ${Math.round(x.e)} · K ${Math.round(x.c)} · F ${Math.round(x.f)}${xtra()?gi.row(x)+pe.row(x):''}`,'mut'));
+    b.setAttribute('aria-label',x.n+' löschen');b.onclick=()=>{items.splice(i,1);save('days',day);render()};r.append(el('span',emoji(x.n),'ico'),d,b);return r}),mealFoot(g.map(y=>y[0]))].filter(Boolean):[]}):[el('p',fut?'Noch nichts geplant. Tipp unten auf +, um etwas hinzuzufügen.':'Noch nichts eingetragen.','mut')]));
   if(plan){$('ownBox').hidden=$('macBox').hidden=plan.goal==null;macFill();const box=$('plan');box.replaceChildren(el('h1',plan.goal?plan.goal+' kcal pro Tag':'Kein Kalorienziel'));
     if(plan.goal)box.append(el('p',`Eiweiß ${plan.e} g · Kohlenhydrate ${plan.c} g · Fett ${plan.f} g`),el('p',(k=>{const a=Math.round(400*plan.e/k),b=Math.round(900*plan.f/k);return`${a} % · ${100-a-b} % · ${b} % deiner Kalorien`})(4*plan.e+4*plan.c+9*plan.f||1),'mut'));
     plan.notes.forEach(n=>box.append(el('p',n,'mut')))}
@@ -976,6 +990,7 @@ function detail(x){
     i.style.cssText=`width:${pct}%;background:var(${col})`;bar.append(i);w.append(l,bar);return w}));
   for(const [n,g] of [['Zucker',x.z],['Ballaststoffe',x.b]])if(g!=null){const l=el('div',null,'dl');l.append(el('span',n),el('span',g.toLocaleString('de-DE',{maximumFractionDigits:1})+' g'));$('dBars').append(l)}
   if(x.items){$('dBars').append(el('h2','Zutaten'),...x.items.map(i=>{const r=el('div',null,'ing');r.append(el('div',`${Math.round(i.a)} g ${i.n}`),el('div',`${Math.round(i.k)} kcal · E ${Math.round(i.e)} · K ${Math.round(i.c)} · F ${Math.round(i.f)}`,'mut'));return r}))}
+  if(xtra()){const q=[...pe.detail(x),...gi.detail(x,()=>detail(x))],z=$('dBars').querySelector('h2');z?z.before(...q):$('dBars').append(...q)}
   $('dAmt').value=x.a;$('dFav').textContent=S.favs[slug(x.n)]?'★ Favorit entfernen':'☆ Favorit';
   $('detail').hidden=false;
 }
@@ -1178,7 +1193,7 @@ function pick(p,barcode=''){foto.table.close();foto.barcode();$('unit').value=un
   /* Sind alle Werte da, stört die Nährwerttabelle nur. Zum Ändern der Werte kommt sie wieder. */
   $('item').classList.toggle('known',!!p.n&&[...'kecf'].every(x=>p[x]!=null));window.scrollTo(0,0);
 }
-function preview(){$('pbtns').hidden=!(num('por')>0);const a=num('amt')||0;$('preview').textContent=$('k').value===''?'Trag unten die Werte ein.':`${Math.round((num('k')||0)*a/100)} kcal · E ${Math.round((num('e')||0)*a/100)} · K ${Math.round((num('c')||0)*a/100)} · F ${Math.round((num('f')||0)*a/100)}`}
+function preview(){$('pbtns').hidden=!(num('por')>0);const a=num('amt')||0;$('preview').textContent=$('k').value===''?'Trag unten die Werte ein.':`${Math.round((num('k')||0)*a/100)} kcal · E ${Math.round((num('e')||0)*a/100)} · K ${Math.round((num('c')||0)*a/100)} · F ${Math.round((num('f')||0)*a/100)}`+(xtra()?(x=>gi.pre(x)+pe.row(x))({n:$('name').value,a,...Object.fromEntries([...'ecf'].map(k=>[k,(num(k)||0)*a/100]))}):'')}
 $('item').querySelector('details').ontoggle=ev=>{if(ev.target.open)$('item').classList.remove('known')};
 let unitChosen=false;
 $('unit').onchange=()=>unitChosen=true;
@@ -1699,7 +1714,7 @@ if(!window.claude?.use){
   $('keyDel').onclick=()=>{try{localStorage.removeItem('kal_key')}catch(_){}ownAi()};
 }
 /* Sicherung: alles außer dem KI-Schlüssel. Laden ergänzt und überschreibt Gleiches, löscht aber nichts. */
-const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal','home','vor','room','gym','kauf'],bkSay=t=>$('bkMsg').textContent=t;
+const PARTS=['days','weights','water','products','imp','favs','meals','recipes','supps','taken','plan','move','xp','avo','badge','chal','home','vor','room','gym','kauf','gi'],bkSay=t=>$('bkMsg').textContent=t;
 const backup=()=>JSON.stringify({app:'makro',v:1,date:today(),data:Object.fromEntries([...PARTS,'profile','goal'].map(k=>[k,S[k]])),training:{items:Object.values(wo('items',{})),rest:wo('rest',90),step:wo('step',5)}});
 /* Workouts aus einer Sicherung ergänzen, auch aus alten RepUp-Sicherungen */
 const woList=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id)&&['workout','tpl','ex','body','seed','cfg','goal'].includes(x.type)):[];
@@ -1723,7 +1738,7 @@ async function bkRead(t){
   const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okFood=x=>obj(x)&&typeof x.n==='string'&&fin(x.a)&&[...'kecf'].every(q=>fin(x[q]));
   const test={days:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),weights:(k,v)=>isDay(k)&&v>=20&&v<=400,water:(k,v)=>isDay(k)&&fin(v),
     products:(k,v)=>obj(v)&&typeof v.n==='string',imp:(k,v)=>obj(v),favs:(k,v)=>okFood(v),meals:(k,v)=>obj(v)&&typeof v.n==='string'&&Array.isArray(v.items)&&v.items.every(okFood),
-    kauf:(k,v)=>/^[a-z.]{1,24}$/.test(k)&&fin(v)&&v>=0&&v<=9999,gym:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||obj(v)&&['x','z','r'].every(q=>fin(v[q])&&v[q]>=0&&v[q]<=2000)),room:(k,v)=>/^[a-z]{1,8}$/.test(k)&&typeof v==='string'&&/^[a-z]{0,10}$/.test(v),supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=1000,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
+    gi:(k,v)=>k==='on'||k==='pe'?v===1:/^g_[a-z0-9äöüß_]{1,60}$/.test(k)&&fin(v)&&v>=0&&v<=150,kauf:(k,v)=>/^[a-z.]{1,24}$/.test(k)&&fin(v)&&v>=0&&v<=9999,gym:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||obj(v)&&['x','z','r'].every(q=>fin(v[q])&&v[q]>=0&&v[q]<=2000)),room:(k,v)=>/^[a-z]{1,8}$/.test(k)&&typeof v==='string'&&/^[a-z]{0,10}$/.test(v),supps:(k,v)=>obj(v)&&typeof v.n==='string'&&v.w>=0&&v.w<5,taken:(k,v)=>isDay(k)&&obj(v),move:(k,v)=>k==='from'?isDay(v):isDay(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),home:(k,v)=>/^(order|hide)$/.test(k)&&typeof v==='string'&&/^[a-z,]{0,80}$/.test(v),vor:(k,v)=>isDay(k)&&Array.isArray(v)&&v.every(okFood),badge:(k,v)=>/^[\w-]{1,20}$/.test(k)&&isDay(v),chal:(k,v)=>/^\d{4}-\d\d$/.test(k)&&fin(v)&&v>0&&v<1e4,xp:(k,v)=>isDay(k)&&fin(v)&&v>=0&&v<=1000,avo:(k,v)=>/^[a-z]{1,8}$/.test(k)&&(v===0||v===1||k==='head'&&/^[a-z]{1,8}$/.test(v)||k==='seen'&&fin(v)),plan:(k,v)=>/^[0-6]$/.test(k)&&typeof v==='string'&&/^[\w-]{1,60}$/.test(v),
     recipes:(k,v)=>obj(v)&&typeof v.n==='string'&&v.portions>0&&Array.isArray(v.items)&&v.items.every(x=>fin(x.g))};
   for(const p of PARTS)if(obj(d[p]))for(const [k,v] of Object.entries(d[p]))if(test[p](k,v)){S[p][k]=v;await save(p,k)}
   if(obj(d.gym)&&!obj(d.kauf)){delete S.kauf.start;await save('kauf','start')} /* alte Sicherung: Design darin bleibt frei */
@@ -1739,7 +1754,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-31-2259';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2026-12-31-2329';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
@@ -1754,6 +1769,8 @@ document.addEventListener('visibilitychange',checkUpdate);setInterval(checkUpdat
 S.profile?show(window.startTab||'today'):start();connect();checkUpdate();remCheck();
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);setTimeout(loadRep,1200);
 </script>
+<script src="pe.js?v=2026-12-31-2329"></script>
+<script src="gi.js?v=2026-12-31-2329"></script>
 <script src="garderobe.js?v=2026-12-29-1815"></script>
 <script src="extras.js?v=2026-12-31-1829"></script>
 <script src="avocado.js?v=2026-12-31-1322"></script>
