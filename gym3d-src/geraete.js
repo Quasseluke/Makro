@@ -1,7 +1,7 @@
 /* Geräte, Hanteln, Deko und Raum in 3D. Jede Sache ist um ihren Mittelpunkt gebaut, vorne ist +z.
    ex = Übungen: (u, t, avo) → Pose der Avocado im Koordinatensystem des Geräts, u läuft 0 → 1 → 0 je Wiederholung. */
 import { T, V, PI, mat, glow, M, add, box, cyl, ball, cap, tor, lathe, rod, grp, tex, sign, bake } from './bau.js';
-import { two, post, loc, both, mix, plate, barbell, dumbbell, kettle, rope, RED, BLUE } from './teile.js';
+import { two, post, loc, both, mix, plate, barbell, dumbbell, handhantel, laden, stapel, last, kettle, rope, RED, BLUE } from './teile.js';
 import { MEHR, DEKO2, MEHRDEKO } from './maschinen.js';
 const stand = { feet: both(.2, -.44, 0) };
 
@@ -23,8 +23,8 @@ function platte(g, a) {
 }
 function latzug(g) {
   add(g, box(.9, .07, .5), M.frame, 0, .035, -.75); add(g, box(.09, .07, 1.5), M.frame, 0, .035, -.1); two(s => { post(g, s * .3, -.78, 2.2); rod(g, V(s * .13, .1, -.78), V(s * .13, 2.16, -.78), .013, M.chrome) }); add(g, box(.7, .09, .1), M.blue, 0, 2.2, -.78); add(g, box(.08, .08, .95), M.frame, 0, 2.2, -.35); for (const z of [-.72, .06]) add(g, cyl(.075, .035), M.gold, 0, 2.11, z, 0, 0, PI / 2);
-  add(g, box(.4, .09, .4, .04), M.pad, 0, .52, .1); post(g, 0, .1, .47); add(g, cyl(.075, .5), M.pad, 0, .84, .4, 0, 0, PI / 2); post(g, 0, .4, .8, .055); for (let i = 0; i < 6; i++) add(g, box(.42, .062, .2, .01), M.black, 0, .14 + i * .07, -.78);
-  const w = grp(g, 0, 0, 0, 1), bar = grp(g, 0, 1.9, .08, 1), r = rope(g); for (let i = 6; i < 11; i++) add(w, box(.42, .062, .2, .01), M.rubber, 0, .14 + i * .07, -.78); rod(bar, V(-.5, 0, 0), V(.5, 0, 0), .019, M.chrome); two(s => rod(bar, V(s * .5, 0, 0), V(s * .66, -.1, 0), .026, M.black));
+  add(g, box(.4, .09, .4, .04), M.pad, 0, .52, .1); post(g, 0, .1, .47); add(g, cyl(.075, .5), M.pad, 0, .84, .4, 0, 0, PI / 2); post(g, 0, .4, .8, .055);
+  const w = grp(g, 0, 0, 0, 1), bar = grp(g, 0, 1.9, .08, 1), r = rope(g); stapel(g, w, 0, -.78, .42, .2, .07); rod(bar, V(-.5, 0, 0), V(.5, 0, 0), .019, M.chrome); two(s => rod(bar, V(s * .5, 0, 0), V(s * .66, -.1, 0), .026, M.black));
   const put = u => { bar.position.y = 1.88 - u * .5; w.position.y = u * .5; r(V(0, bar.position.y, .08), V(0, 2.11, .08)) }, home = () => put(0); home();
   const f = (u, face) => { put(u); const y = 1.88 - u * .5; return { p: [0, .6, .02], rx: -.06 * u, face, sy: .68, hands: both(.52, y - .62, .08), elbow: [1, -.7, -.2], feet: both(.24, -.6, .5), knee: [0, 1, .5] } };
   return { stand: [.85, .35], home, ex: { zug: { T: 2.8, f: u => f(u, 'kraft') } } };
@@ -33,15 +33,17 @@ const LA = .78;
 function presse(g) {
   const u0 = V(0, Math.sin(LA), Math.cos(LA)), hip = V(0, .56, -.32); for (const z of [-1.05, 1.25]) add(g, box(1.02, .07, .09), M.frame, 0, .035, z); two(s => { add(g, box(.07, .07, 2.35), M.frame, s * .47, .05, .1); rod(g, V(s * .47, .1, -.35), V(s * .47, 1.62, 1.2), .03, M.chrome); post(g, s * .47, 1.2, 1.6); rod(g, V(s * .36, .5, -.3), V(s * .36, .72, -.12), .024, M.black, 1) });
   add(g, box(.56, .11, 1, .05), M.pad, 0, .74, -.86, PI / 2 - .84); add(g, box(.56, .11, .42, .05), M.pad, 0, .36, -.32, -.2); post(g, 0, -.32, .33); post(g, 0, -1, .86);
-  const S = grp(g, 0, 0, 0, 1); S.rotation.x = -LA; add(S, box(.8, .6, .05, .02), M.black, 0, .04, .03); for (let i = 0; i < 5; i++) add(S, box(.7, .012, .01, .003), mat('#565d6d'), 0, -.18 + i * .11, .003); add(S, box(1.06, .09, .1), M.frame, 0, -.02, .11); two(s => { rod(S, V(s * .5, -.02, .12), V(s * .82, -.02, .12), .024, M.chrome); plate(S, .24, .07, RED, s * .6, -.02, .12); plate(S, .24, .07, BLUE, s * .685, -.02, .12) });
+  const S = grp(g, 0, 0, 0, 1); S.rotation.x = -LA; add(S, box(.8, .6, .05, .02), M.black, 0, .04, .03); for (let i = 0; i < 5; i++) add(S, box(.7, .012, .01, .003), mat('#565d6d'), 0, -.18 + i * .11, .003); add(S, box(1.06, .09, .1), M.frame, 0, -.02, .11); two(s => { rod(S, V(s * .5, -.02, .12), V(s * .82, -.02, .12), .024, M.chrome); if (last.kg == null) { plate(S, .24, .07, RED, s * .6, -.02, .12); plate(S, .24, .07, BLUE, s * .685, -.02, .12) } else laden(grp(S, 0, -.02, .12), last.kg / 2, s, .56, .26) });
   const put = u => S.position.copy(hip).addScaledVector(u0, .5 + u * .19), home = () => put(.3); home(); const p = [0, .5, -.32], rx = -.72;
   return { stand: [.95, -.3], home, ex: { druck: { T: 2.8, f: u => { put(u); const q = S.position; return { p, rx, face: 'kraft', sy: .5, hands: [-1, 1].map(s => loc(p, rx, s * .37, .73, -.12)), elbow: [1, .2, -.6], feet: [-1, 1].map(s => { const [x, y, z] = loc(p, rx, s * .22, q.y + .03 - u0.y * .1, q.z - .02 - u0.z * .1); return [x, y - .1, z] }), knee: [0, 1, .4], toe: .05, footR: -PI / 2 - (LA - .72) } } } } };
 }
 function kabel(g) {
-  add(g, box(2.7, .06, .12), M.frame, 0, .03, -.3); add(g, box(2.7, .08, .1), M.blue, 0, 2.2, -.3); const R = [], W = []; two(s => { for (const z of [-.42, -.18]) post(g, s * 1.28, z, 2.2, .07); add(g, box(.34, .06, .55), M.frame, s * 1.28, .03, -.25); rod(g, V(s * 1.28, .1, -.3), V(s * 1.28, 2.15, -.3), .014, M.chrome); for (let i = 0; i < 5; i++) add(g, box(.24, .062, .17, .01), M.black, s * 1.28, .14 + i * .07, -.3); const w = grp(g, 0, 0, 0, 1); for (let i = 5; i < 9; i++) add(w, box(.24, .062, .17, .01), M.rubber, s * 1.28, .14 + i * .07, -.3); W.push(w); const h = grp(g, 0, 0, 0, 1); add(h, tor(.055, .013), M.black, 0, 0, 0, 0, PI / 2); add(g, cyl(.06, .05), M.gold, s * 1.2, 1.95, -.2, PI / 2); add(g, cyl(.06, .05), M.gold, s * 1.2, .25, -.2, PI / 2); R.push([rope(g), h, s]) });
+  add(g, box(2.7, .06, .12), M.frame, 0, .03, -.3); add(g, box(2.7, .08, .1), M.blue, 0, 2.2, -.3); const R = [], W = []; two(s => { for (const z of [-.42, -.18]) post(g, s * 1.28, z, 2.2, .07); add(g, box(.34, .06, .55), M.frame, s * 1.28, .03, -.25); rod(g, V(s * 1.28, .1, -.3), V(s * 1.28, 2.15, -.3), .014, M.chrome); const w = grp(g, 0, 0, 0, 1); stapel(g, w, s * 1.28, -.3, .24, .17, .062); W.push(w); const h = grp(g, 0, 0, 0, 1); add(h, tor(.055, .013), M.black, 0, 0, 0, 0, PI / 2); add(g, cyl(.06, .05), M.gold, s * 1.2, 1.95, -.2, PI / 2); add(g, cyl(.06, .05), M.gold, s * 1.2, .25, -.2, PI / 2); R.push([rope(g), h, s]) });
   const put = (x, y, z, top, k) => R.forEach(([r, h, s], i) => { const a = V(s * x, y, z), b = V(s * 1.2, top ? 1.95 : .25, -.2); h.position.copy(a); r(a, b); W[i].position.y = k * .45 }), home = () => put(1.12, 1.8, -.12, 1, 0); home();
   const f = (u, top, A, B) => { const x = mix(A[0], B[0], u), y = mix(A[1], B[1], u), z = mix(A[2], B[2], u); put(x, y, z, top, u); return { p: [0, .45, .05], rx: .08, face: 'kraft', sy: .64, hands: both(x, y - .45, z - .02), elbow: [1, .2, -.5], feet: [[-.2, -.44, -.12], [.2, -.44, .14]] } };
-  return { stand: [0, .95], home, ex: { oben: { T: 2.6, f: u => f(u, 1, [.78, 1.42, .02], [.13, .78, .46]) }, unten: { T: 2.6, f: u => f(u, 0, [.66, .68, .08], [.14, 1.14, .45]) }, trizeps: { T: 2.2, f: u => { const o = f(u, 1, [.3, 1.12, .4], [.34, .66, .32]); o.elbow = [.8, -.9, -.6]; return o } }, seit: { T: 2.4, f: u => { const o = f(u, 0, [.52, .66, .1], [.92, 1.2, .06]); o.elbow = [0, 1, -.4]; return o } } } };
+  /* Bizepscurls mit zwei Griffen: Ellbogen bleiben am Körper, nur der Unterarm dreht */
+  const curl = u => { const w = mix(-1.15, 1.2, u), y = .29 + Math.sin(w) * .33, z = .12 + Math.cos(w) * .33; put(.33, .45 + y, .05 + z, 0, u); return { p: [0, .45, .05], rx: -.05 * u, face: 'kraft', sy: .6, hands: both(.33, y, z), elbow: [.25, -1, -.7], feet: both(.2, -.44, 0) } };
+  return { stand: [0, .95], home, ex: { curl: { T: 2.8, f: curl }, oben: { T: 2.6, f: u => f(u, 1, [.78, 1.42, .02], [.13, .78, .46]) }, unten: { T: 2.6, f: u => f(u, 0, [.66, .68, .08], [.14, 1.14, .45]) }, trizeps: { T: 2.2, f: u => { const o = f(u, 1, [.3, 1.12, .4], [.34, .66, .32]); o.elbow = [.8, -.9, -.6]; return o } }, seit: { T: 2.4, f: u => { const o = f(u, 0, [.52, .66, .1], [.92, 1.2, .06]); o.elbow = [0, 1, -.4]; return o } } } };
 }
 function lauf(g) {
   add(g, box(.78, .16, 1.75, .06), M.frame, 0, .12, 0); add(g, box(.54, .02, 1.6, .008), M.rubber, 0, .206, .03); const L = grp(g, 0, .218, 0, 1), st = Array.from({ length: 9 }, () => add(L, box(.5, .004, .02, .001), mat('#596072'))), put = t => st.forEach((o, i) => o.position.z = ((i * .175 + t) % 1.575) - .75); put(0);
@@ -59,7 +61,7 @@ function boxsack(g) {
 const C5 = [BLUE, RED, '#f2c14e', '#4fd3a2', '#a26bff'];
 const hantel = (n, gold) => (g, a) => {
   two(s => { add(g, box(.07, .4 + n * .24, .07), gold ? M.gold : M.frame, s * .86, .2 + n * .12, -.38, -.1); add(g, box(.08, .06, .56), gold ? M.gold : M.frame, s * .86, .03, -.28) }); for (let r = 0; r < n; r++) { const y = .28 + r * .34, z = -.2 - r * .085; add(g, box(1.72, .035, .28, .012), M.frame, 0, y, z, .22); for (let i = 0; i < 5; i++) { const d = dumbbell(g, gold ? '#f2c14e' : C5[(i + r * 2) % 5], .76 + (n - 1 - r) * .09); d.position.set(-.66 + i * .33, y + .1, z); d.rotation.y = PI / 2 } }
-  const H = [0, 1].map(() => { const d = grp(g, 0, 0, 0, 1); dumbbell(d, gold || a.plate[0] === '#f2c14e' ? '#f2c14e' : a.plate[0], 1.15); d.visible = false; return d }), P = [0, .45, .42];
+  const H = [0, 1].map(() => { const d = grp(g, 0, 0, 0, 1); handhantel(d, gold || a.plate[0] === '#f2c14e' ? '#f2c14e' : a.plate[0], 1.15); d.visible = false; return d }), P = [0, .45, .42];
   const f = (h, o = {}) => { H.forEach((d, i) => { d.visible = true; d.position.set(P[0] + h[i][0], P[1] + h[i][1], P[2] + h[i][2]); d.rotation.set(0, o.turn ? PI / 2 : 0, 0) }); return { p: P, sy: .62, hands: h, elbow: [.6, -1, -.4], feet: both(.2, -.44, 0), face: 'kraft', ...o } };
   return { stand: [0, .62], home() { H.forEach(d => d.visible = false) }, ex: {
     curl: { T: 3.2, f: (u, t) => { const a = (1 - Math.cos(t * 2 * PI / 3.2)) / 2, b = 1 - a, k = q => [.36 + q * .36, .12 + Math.sin(q * PI) * .24]; return f([[-.48, k(a)[0], k(a)[1] + .02], [.48, k(b)[0], k(b)[1] + .02]]) } },
@@ -67,7 +69,7 @@ const hantel = (n, gold) => (g, a) => {
   } };
 };
 function kugel(g) {
-  add(g, box(1.15, .05, .42, .02), M.rubber, 0, .025, -.35); [['#4f80ff', .8], ['#4fd3a2', .95], ['#e5484d', 1.1]].forEach(([c, k], i) => kettle(g, -.36 + i * .36, -.35, c, k).position.y = .05); const h = grp(g, 0, 0, 0, 1); kettle(h, 0, 0, '#f2c14e', 1).position.y = -.33; h.visible = false;
+  add(g, box(1.15, .05, .42, .02), M.rubber, 0, .025, -.35); [['#4f80ff', .8], ['#4fd3a2', .95], ['#e5484d', 1.1]].forEach(([c, k], i) => kettle(g, -.36 + i * .36, -.35, c, k).position.y = .05); const h = grp(g, 0, 0, 0, 1); kettle(h, 0, 0, '#f2c14e', last.kg == null ? 1 : Math.min(1.35, .75 + last.kg / 60)).position.y = last.kg == null ? -.33 : -.33 * Math.min(1.35, .75 + last.kg / 60); h.visible = false;
   const f = (a, y, rx, hy, hz, tilt) => { const p = [0, y, .3], c = loc(p, rx, 0, hy, hz); h.visible = true; h.position.set(0, hy, hz); h.rotation.x = tilt; return { p, rx, face: 'kraft', sy: .62, hands: [[-.07, c[1], c[2]], [.07, c[1], c[2]]], elbow: [1, -.4, 0], feet: [-1, 1].map(s => loc(p, rx, s * .28, 0, .32)), knee: [.6, 0, 1], footR: -rx, toe: .35 } };
   return { stand: [0, .72], home() { h.visible = false }, ex: { schwung: { T: 1.9, f: u => f(u, mix(.36, .45, u), mix(.5, -.04, u), mix(.52, 1.12, u), mix(.62, .92, Math.sin(u * PI / 2)), -u * 1.35) }, beuge: { T: 2.8, f: u => f(u, .45 - u * .18, .1 * u, 1.04 - u * .16, .66, 0) } } };
 }
@@ -101,7 +103,8 @@ const DEKO = {
 export const THINGS = [
   ['bank', 2.1, 1.6, bank], ['yoga', 1, 2, yoga], ['rack', 2.1, 1.35, rack], ['platte', 2.3, 1.3, platte], ['latzug', 1.35, 1.75, latzug], ['kabel', 2.9, 1, kabel], ['presse', 1.75, 2.7, presse], ['boxsack', 1.5, 1.05, boxsack], ['lauf', .9, 2, lauf], ['ringe', 1.9, .9, ringe], ['klein', 1.85, 1, hantel(2)], ['kugel', 1.2, .8, kugel], ['gross', 1.85, 1, hantel(3)], ['golden', 1.85, 1, hantel(3, 1)], ...MEHR, ['rot', 2.3, 1.6], ['kaktus', .55, .4], ['ball', .65, .65], ['welle', 2.3, 1.6], ['kern', 1.5, 2], ['topf', .7, .7], ['palme', .8, .8], ['shaker', .5, .5], ['radio', .6, .4], ['eisbad', 1.55, 1.15], ['kroete', .5, .65], ['katze', .4, .55], ['papagei', .55, .45], ['hund', .45, .85], ...MEHRDEKO
 ].map(([id, w, d, make]) => ({ id, w, d, flat: ['rot', 'welle', 'kern'].includes(id), sport: !!make, make }));
-export function build(x, avo) { const g = new T.Group(), L = []; let r = {}; if (x.make) r = x.make(g, avo); else (DEKO[x.id] || DEKO2[x.id])(g, L); bake(g); return { g, tick: t => L.forEach(f => f(t)), ...r } }
+/* kg = Gewicht aus dem Training, dann werden Scheiben, Hanteln und Gewichtsblock passend gebaut */
+export function build(x, avo, kg = null) { last.kg = kg; const g = new T.Group(), L = []; let r = {}; if (x.make) r = x.make(g, avo); else (DEKO[x.id] || DEKO2[x.id])(g, L); last.kg = null; bake(g); return { g, kg, tick: t => L.forEach(f => f(t)), ...r } }
 
 /* ---------- Raum ---------- */
 const WALL = { blau: ['#5661ad', '#4c569e'], wald: ['#3f8062', '#387357'], nacht: ['#342a66', '#2c2358'], gold: ['#c08c2a', '#ad7d22'], ziegel: ['#b0604a', '#a45843'] };

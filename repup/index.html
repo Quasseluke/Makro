@@ -1077,7 +1077,7 @@ glutes quads|calves hams:v_stairmaster
 midback quads|lats hams biceps glutes:v_rudergeraet
 calves|quads forearm:v_seilspringen
 lats sidedelt|midback abs glutes triceps:v_schwimmen`).split('\n').forEach(l=>{const[m,ids]=l.split(':'),n=m.split('|').map(x=>x.split(' ').filter(Boolean).map(y=>M3[y]).join(', '));ids.split(' ').forEach(i=>FIG3[i]=n)});
-function fig3d(id){const s=dlg.querySelector('.fig3');if(!s)return;const flat=s.innerHTML;s.innerHTML='';import('./fig3d.js?v=3').then(m=>m.show(s,id,still)).catch(e=>{console.warn('3D geht nicht',e);s.classList.remove('fig3');s.innerHTML=flat;dlg.querySelector('.turn')?.remove()})}
+function fig3d(id){const s=dlg.querySelector('.fig3');if(!s)return;const flat=s.innerHTML;s.innerHTML='';import('./fig3d.js?v=4').then(m=>m.show(s,id,still)).catch(e=>{console.warn('3D geht nicht',e);s.classList.remove('fig3');s.innerHTML=flat;dlg.querySelector('.turn')?.remove()})}
 /* Haupt- und Hilfsmuskeln als Text, bei eigenen Übungen die selbst gewählten */
 function figOf(id){const o=items[id],n=l=>l.map(k=>M3[k]).filter(Boolean).join(', ');return o?.type==='ex'?o.mus?.[0]?.length?[n(o.mus[0]),n(o.mus[1]||[])]:o.like&&!o.mus?.[1]?.length?FIG3[o.like]:undefined:FIG3[id]}
 function infoDraw(id){const d=ex(id),k=anim(d),f3=FIG3[d.like||id],mine=items[id]?.type==='ex',m3=figOf(id),fig=k?`<div class="stage${f3?' fig3':''}"><svg class="anim" viewBox="0 -16 200 216" data-anim="${k}" role="img" aria-label="Animation: ${esc(d.n)}">${draw(k,0)}</svg></div>`:'<p class="mut pad">Für diese Übung gibt es noch keine Animation.</p>';
