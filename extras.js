@@ -79,7 +79,7 @@ const extras = (() => {
     if (tab !== 'today' || $('v-today').hidden || document.querySelector('.ovl:not([hidden])') || !$('sheet').hidden || !$('detail').hidden || !$('planBox').hidden || !$('sForm').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const neu = OUT.filter(o => o.l > seen && o.l <= v.l); S.avo.seen = v.l; save('avo', 'seen');
     $('lvArt').innerHTML = gymArt('push'); $('lvArt').append(el('div', 'Geschafft', 'k'), el('div', 'Level ' + v.l, 't'), el('div', RANK.find(r => v.l >= r[0])[1], 'x'));
-    $('lvTxt').textContent = neu.length ? `Neu für deine Avocado: ${neu.map(o => o.i + ' ' + o.n).join(', ')}.` : 'Weiter so! Beim nächsten Teil sagen wir dir Bescheid.';
+    $('lvTxt').textContent = neu.length ? `Neu für deine Avocado: ${neu.map(o => o.i + ' ' + o.n).join(', ')}.` : 'Weiter so! Beim nächsten Teil sagen wir dir Bescheid.'; { const n = typeof zuhause === 'undefined' ? [] : zuhause.neuAb(seen + 1, v.l); if (n.length) $('lvTxt').append(el('p', 'Fürs Gym: ' + (n.length > 6 ? n.slice(0, 6).join(', ') + ` und ${n.length - 6} mehr` : n.join(', ')) + '.', 'mut')) }
     $('lvYes').textContent = neu.length ? 'Anziehen' : 'Weiter'; $('lvNo').hidden = !neu.length;
     $('lvYes').onclick = () => { for (const o of neu) if (o.g !== 'skin' || neu.length === 1) wear(o); up.hidden = true; redraw(); avoCard(); if (neu.length && typeof zuhause !== 'undefined') zuhause.umziehen() };
     $('lvNo').onclick = () => up.hidden = true; up.hidden = false;

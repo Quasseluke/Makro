@@ -9,8 +9,8 @@ import { THINGS, build, buildRoom } from './geraete.js';
 export { THINGS };
 export { figur } from './figur.js';
 import { AKT, PAUSE, zieh, haltung } from './tanz.js';
-/* Raumgrößen in m. Ohne eigene Wahl (o.size) wächst der Raum mit dem Level bis Stufe 3 */
-export const SIZES = [[5.1, 4.8], [6, 5.4], [6.9, 6], [7.8, 6.9], [9, 7.8], [10.5, 9], [12, 10.5], [14, 12]], stufe = l => l < 5 ? 0 : l < 10 ? 1 : l < 18 ? 2 : 3;
+/* Raumgrößen in m. o.max = größte Stufe, die das Level erlaubt (kommt aus zuhause.js), o.size = kleiner gewählt */
+export const SIZES = [[5.1, 4.8], [6, 5.4], [6.9, 6], [7.8, 6.9], [9, 7.8], [10.5, 9], [12, 10.5], [14, 12]], stufe = l => [1, 3, 6, 9, 13, 17, 22, 28].findLastIndex(x => l >= x);
 const byId = Object.fromEntries(THINGS.map(x => [x.id, x])), ease = t => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k, both = (x, y, z) => [[-x, y, z], [x, y, z]];
 /* Übung aus der App → [Gerät, Variante]; mehrere Geräte: das erste, das da ist */
 const DO = { bench: 'bank,brust,schraeg druck', incline: 'schraeg druck,incpress,bank', dbbench: 'bank,schraeg druck', fly: 'butter,schraeg flieg,kabel oben,bank', dips: 'turm dips,ringe,bank', skull: 'bank', pushup: 'yoga stuetz', pullup: 'turm klimm,ringe zug,latzug', latpull: 'latzug', sapull: 'kturm zieh,latzug', highrow: 'latzug', row: 'platte rudern,tbar', cablerow: 'kabelrud,latzug', dbrow: 'platte rudern,tbar', tbar: 'tbar,platte rudern', deadlift: 'platte heben', rdl: 'platte heben', shrug: 'platte zucken,hantel seit', squat: 'rack beuge,smith beuge', lunge: 'rack beuge,smith beuge', bulgarian: 'rack beuge,smith beuge', goblet: 'kugel beuge,rack beuge', thrust: 'hip,yoga bruecke', bridge: 'hip,yoga bruecke', legpress: 'presse', legext: 'strecker,presse', legcurl: 'beuger,presse', lyingcurl: 'beuger,presse', adduct: 'addukt,presse', calf: 'waden,presse', hyper: 'hyper,yoga plank', ohp: 'rack druck,smith druck,schulter,hantel druck', dbohp: 'hantel druck,schulter', seatohp: 'schulter,hantel druck', lateral: 'hantel seit', front: 'hantel front', rfly: 'butter,hantel seit', curl: 'hantel curl,scott', hammer: 'hantel curl', recline: 'schraeg curl,hantel curl', pushdown: 'kturm trizeps,kabel trizeps', ohext: 'kturm seil,kabel trizeps', cfly: 'kabel oben,butter', clow: 'kabel unten', facepull: 'kturm face,kabel oben', clat: 'kabel seit', latone: 'kturm seit,kabel seit', ccurl: 'kturm curl,kabel curl,scott', pullthru: 'kugel schwung,kabel unten', kickback: 'kabel unten', ccrunch: 'yoga crunch', crunch: 'yoga crunch', plank: 'yoga plank', legraise: 'turm beine,ringe beine,yoga crunch', airbike: 'rad,lauf', bike: 'rad,lauf', erg: 'rower,lauf', cross: 'cross,lauf', stairs: 'treppe,lauf', treadmill: 'lauf', run: 'lauf', gait: 'lauf', skip: 'lauf', swim: 'rower,lauf', sled: 'lauf', climbers: 'yoga stuetz', hang: 'turm klimm,ringe zug', lsit: 'turm beine,ringe beine', hollow: 'yoga crunch', sideplank: 'yoga plank', wallsit: 'rack beuge', carry: 'hantel seit', ropes: 'boxsack' };
@@ -50,7 +50,7 @@ export function create(o) {
   const stopf = l => { const a = {}; for (const id of [...l].sort((a, b) => byId[b].w * byId[b].d - byId[a].w * byId[a].d)) { const q = spot(id, a, 0, 0, [0, 1]); if (!q) return null; a[id] = q } return a };
   /* gewünschte Plätze übernehmen; was nicht passt, rückt an die nächste freie Stelle. Rückgabe: was keinen Platz hat */
   function setzen(raw) { const a = {}, weg = []; for (const id in raw) if (raw[id] && byId[id]) { const p = { x: +raw[id].x || 0, z: +raw[id].z || 0, r: (+raw[id].r || 0) & 3 }; if (!hit(id, p, a)) a[id] = p; else { const q = spot(id, a, p.x, p.z, [p.r, p.r ^ 1]); q ? a[id] = q : weg.push(id) } } return [a, weg] }
-  const idx = () => o.size ?? stufe(o.level), eigen = () => o.gym && Object.keys(o.gym).length > 0;
+  const gr = () => Math.min(SIZES.length - 1, o.max ?? stufe(o.level)), idx = () => Math.min(o.size ?? gr(), gr()), eigen = () => o.gym && Object.keys(o.gym).length > 0;
   const world = p => [p.x / 100 - X / 2, p.z / 100 - Z / 2];
   function sync() {
     for (const id in items) if (!pos[id]) { S.remove(items[id].g); frei(items[id].g); delete items[id] }
@@ -166,12 +166,12 @@ export function create(o) {
     edit(on) { editing = on; if (me.item) items[me.item]?.home?.(); if (on && me.item) [me.x, me.z] = spotOf(me.item); me.item = null; me.goal = null; me.mode = 'geh'; me.path = []; me.t = 0; zoomT = 1; if (!on) { for (const id in items) items[id].g.position.y = 0 } grid.visible = on; if (on) { const p = freeSpot(); if (p) [me.x, me.z] = p } pickItem(null); wake() },
     has: id => !!pos[id], count: () => Object.values(pos).filter(Boolean).length,
     /* 1 = hingestellt, 2 = dafür ist der Raum gewachsen, 0 = kein Platz */
-    place(id) { let n = 1; if (!pos[id]) { const [cx, cz] = zoom > 1.4 ? [(foc.x + X / 2) * 100, (foc.z + Z / 2) * 100] : [X * 55, Z * 55]; let p = spot(id, pos, cx, cz, [0, 1]); while (!p && idx() < SIZES.length - 1) { api.grow(1); n = 2; p = spot(id, pos, X * 55, Z * 55, [0, 1]) } if (!p) return 0; pos[id] = p; sync(); saved() } pickItem(id); return n },
+    place(id) { let n = 1; if (!pos[id]) { const [cx, cz] = zoom > 1.4 ? [(foc.x + X / 2) * 100, (foc.z + Z / 2) * 100] : [X * 55, Z * 55]; let p = spot(id, pos, cx, cz, [0, 1]); while (!p && idx() < gr()) { api.grow(1); n = 2; p = spot(id, pos, X * 55, Z * 55, [0, 1]) } if (!p) return 0; pos[id] = p; sync(); saved() } pickItem(id); return n },
     /* Raum eine Stufe größer oder kleiner. false, wenn dann etwas keinen Platz mehr hat */
-    grow(d) { const i = idx() + d; if (i < 0 || i >= SIZES.length) return false; if (d < 0) { const a = [X, Z]; [X, Z] = SIZES[i]; const all = { ...pos }; let [p, weg] = setzen(all); if (weg.length) { p = stopf(Object.keys(all).filter(k => all[k])); if (!p) { [X, Z] = a; return false } } [X, Z] = a; if (eigen()) o.gym = { ...o.gym, ...p } } update({ size: i }); pickItem(null); o.onSize?.(i); if (eigen()) saved(); return true },
+    grow(d) { const i = idx() + d; if (i < 0 || i > gr()) return false; if (d < 0) { const a = [X, Z]; [X, Z] = SIZES[i]; const all = { ...pos }; let [p, weg] = setzen(all); if (weg.length) { p = stopf(Object.keys(all).filter(k => all[k])); if (!p) { [X, Z] = a; return false } } [X, Z] = a; if (eigen()) o.gym = { ...o.gym, ...p } } update({ size: i }); pickItem(null); o.onSize?.(i); if (eigen()) saved(); return true },
     /* anhalten, solange ein Fenster davor ist */
     halt(v) { ruht = v; if (!v) wake() },
-    get stufe() { return idx() }, get max() { return SIZES.length - 1 },
+    get stufe() { return idx() }, get max() { return gr() },
     tidy() { const p = reihen(Object.keys(pos).filter(k => pos[k])); if (!p) return false; pos = p; sync(); pickItem(null); saved(); return true },
     drop(id = sel) { if (!id) return; delete pos[id]; (o.gym ||= {})[id] = 0; sync(); pickItem(null); saved() },
     pick: pickItem,
