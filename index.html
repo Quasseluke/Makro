@@ -119,6 +119,7 @@ button{transition:transform .15s,background-color .25s,color .25s}button:active{
 @keyframes sway{from{translate:-18px}to{translate:18px}}
 @media(prefers-reduced-motion:reduce){#season{display:none}}
 .mfoot{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 8px;font-size:.86rem}.mbar{display:flex;gap:3px;height:7px}.mbar i{border-radius:9px;min-width:0}.mpct{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;margin-top:8px;color:var(--mut)}.mpct b{font-size:.95rem}
+.defr{text-align:center;margin-bottom:14px}.defr>b{display:block;font-size:3rem;line-height:1.1;font-variant-numeric:tabular-nums}.defr>span{color:var(--mut)}.defr p{margin:12px 0 0;min-height:1.4em}.defr p+p{min-height:4.4em;margin-top:6px}.defr input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:16px 0 0;padding:0;border:0;background:none;touch-action:pan-y}.defr input::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--ac) var(--w),var(--soft) var(--w))}.defr input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-11px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px #0008}.defr input::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--ac) var(--w),var(--soft) var(--w))}.defr input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#fff;border:0}.dends{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut)}
 .mhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}.mhead h2{margin:14px 0 8px}.mhead form{width:100%;margin-bottom:8px}.link{width:auto;background:none;color:var(--mut);font-size:.8rem;padding:4px}
 .row .plusone{color:var(--ac);font-size:1.4rem}
 .wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:12px;text-align:center;font-size:.75rem;color:var(--mut)}
@@ -685,13 +686,27 @@ const Q=[
  {key:'body',t:'Ein paar Angaben'},
  {key:'steps',t:'Wie viele Schritte gehst du am Tag?',o:[[1.25,'unter 5.000'],[1.35,'5.000 bis 7.500'],[1.45,'7.500 bis 10.000'],[1.55,'10.000 bis 12.500'],[1.65,'über 12.500']]},
  {key:'gymN',t:'Wie oft gehst du pro Woche ins Gym?',o:[[0,'gar nicht'],[1,'1 Mal'],[2,'2 Mal'],[3,'3 Mal'],[4,'4 Mal'],[5,'5 Mal'],[6,'6 Mal'],[7,'7 Mal']]},
- {key:'def',t:'Wie schnell willst du abnehmen?',o:[[250,'Sanft (250 kcal Defizit)'],[500,'Normal (500 kcal Defizit)'],[750,'Schnell (750 kcal Defizit, anstrengend)']]}
+ {key:'def',t:'Wie schnell willst du abnehmen?'}
 ];
 function start(){step=0;A={...(S.profile||{})};wizard();show('wizard')}
 function next(){step++;if(Q[step]?.key==='def'&&A.aim!=='lose')step++;step<Q.length?wizard():finish()}
+/* Regler für das Defizit, 0 bis 1000 kcal. Zeigt gleich, was dabei herauskommt, auch wenn die Untergrenze greift */
+function defRange(box){
+  const c=el('div',null,'card defr'),big=el('b'),unit=el('span','kcal Defizit am Tag'),r=el('input'),ends=el('div',null,'dends'),wie=el('p'),ziel=el('p',null,'mut'),go=el('button','Weiter','p');
+  r.type='range';r.min=0;r.max=1000;r.step=50;r.value=Math.max(0,Math.min(1000,A.def??500));r.setAttribute('aria-label','Kaloriendefizit am Tag');ends.append(el('span','0'),el('span','500'),el('span','1000'));
+  const q={...A,date:today()};for(const k of ['adj','adjDate','own','macros'])delete q[k];
+  const zeig=()=>{
+    const d=+r.value,p=calculate({...q,def:d}),echt=Math.max(0,Math.round(p.need-p.goal)),z=n=>n.toLocaleString('de-DE'),kg=z(Math.round(echt*7/770)/10);
+    big.textContent=z(d);r.style.setProperty('--w',d/10+'%');r.setAttribute('aria-valuetext',d+' Kilokalorien');
+    wie.replaceChildren(el('strong',!d?'Kein Defizit':echt<15?'Bei dir ohne Defizit':echt<=310?'Sanft':echt<=560?'Normal':echt<=810?'Schnell und anstrengend':'Sehr schnell und sehr anstrengend'),el('br'),echt<15?'Du hältst dein Gewicht':`etwa ${kg} kg pro Woche`);
+    ziel.textContent=`Dein Tagesziel: ${z(p.goal)} kcal.`+(echt<d-15?' '+(p.notes.find(n=>n.startsWith('Bei '))||`Tiefer geht die App bei dir nicht, das Defizit ist dann rund ${z(Math.round(echt/10)*10)} kcal.`):'');
+  };
+  r.oninput=zeig;go.onclick=()=>{A.def=+r.value;next()};c.append(big,unit,r,ends,wie,ziel);box.append(c,go);zeig();
+}
 function wizard(){
   const q=Q[step],box=$('wizard');box.replaceChildren(el('p',`Frage ${step+1} von ${Q.length}`,'mut'),el('h1',q.t));
   if(q.o)q.o.forEach(([v,t])=>{const b=el('button',t,'opt');b.setAttribute('aria-pressed',A[q.key]===v);b.onclick=()=>{A[q.key]=v;next()};box.append(b)});
+  else if(q.key==='def')defRange(box);
   else{
     const f=el('form');
     f.innerHTML='<label>Alter<input id="age" type="number" inputmode="numeric" required min="5" max="119"></label><label>Größe in cm<input id="h" type="number" inputmode="numeric" required min="100" max="250"></label><label>Gewicht in kg<input id="kg" type="number" step="0.1" inputmode="decimal" required min="20" max="400"></label><label id="pl"><input id="preg" type="checkbox" style="width:auto"> schwanger oder stillend</label><button class="p">Weiter</button>';
@@ -1754,7 +1769,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2026-12-31-2348';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2027-01-02-1014';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
