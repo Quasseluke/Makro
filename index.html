@@ -689,7 +689,8 @@ const Q=[
  {key:'def',t:'Wie schnell willst du abnehmen?'}
 ];
 function start(){step=0;A={...(S.profile||{})};wizard();show('wizard')}
-function next(){step++;if(Q[step]?.key==='def'&&A.aim!=='lose')step++;step<Q.length?wizard():finish()}
+const noDef=()=>A.aim!=='lose'||A.age<18;
+function next(){step++;if(Q[step]?.key==='def'&&noDef())step++;step<Q.length?wizard():finish()}
 /* Regler für das Defizit, 0 bis 1000 kcal. Zeigt gleich, was dabei herauskommt, auch wenn die Untergrenze greift */
 function defRange(box){
   const c=el('div',null,'card defr'),big=el('b'),unit=el('span','kcal Defizit am Tag'),r=el('input'),ends=el('div',null,'dends'),wie=el('p'),ziel=el('p',null,'mut'),go=el('button','Weiter','p');
@@ -711,10 +712,10 @@ function wizard(){
     const f=el('form');
     f.innerHTML='<label>Alter<input id="age" type="number" inputmode="numeric" required min="5" max="119"></label><label>Größe in cm<input id="h" type="number" inputmode="numeric" required min="100" max="250"></label><label>Gewicht in kg<input id="kg" type="number" step="0.1" inputmode="decimal" required min="20" max="400"></label><label id="pl"><input id="preg" type="checkbox" style="width:auto"> schwanger oder stillend</label><button class="p">Weiter</button>';
     box.append(f);for(const x of ['age','h','kg'])$(x).value=A[x]??'';$('preg').checked=!!A.preg;$('pl').hidden=A.sex!=='w';
-    f.onsubmit=ev=>{ev.preventDefault();for(const x of ['age','h','kg'])A[x]=num(x);A.preg=A.sex==='w'&&$('preg').checked;A.age<18?finish():next()};
+    f.onsubmit=ev=>{ev.preventDefault();for(const x of ['age','h','kg'])A[x]=num(x);A.preg=A.sex==='w'&&$('preg').checked;A.age<14?finish():next()};
   }
   if(!step&&!S.profile){const b=el('button','Ich habe schon Daten: hier laden');b.style.marginTop='12px';b.onclick=()=>{show('me');$('bkText').scrollIntoView({block:'center'})};box.append(b)}
-  if(step){const b=el('button','Zurück');b.style.marginTop='12px';b.onclick=()=>{step--;if(Q[step].key==='def'&&A.aim!=='lose')step--;wizard()};box.append(b)}
+  if(step){const b=el('button','Zurück');b.style.marginTop='12px';b.onclick=()=>{step--;if(Q[step].key==='def'&&noDef())step--;wizard()};box.append(b)}
 }
 const dayNo=d=>Date.parse(d)/864e5;
 const weighIns=from=>Object.entries(S.weights).filter(p=>p[1]!=null&&p[0]>=from).sort();
@@ -743,8 +744,10 @@ function adapt(){
 }
 function calculate(p){
   const last=weighIns(p.date||'').at(-1);if(last)p={...p,kg:+last[1]};
-  if(p.age<18)return{goal:null,notes:['Unter 18 berechnet die App kein Kalorienziel. Du kannst dein Essen trotzdem eintragen. Für ein Ziel frag eine Ärztin oder einen Arzt.']};
-  const gymN=p.gymN??({0.05:2,0.1:3,0.15:5}[p.gym]||0),gymKcal=Math.round(150*gymN/7),notes=[],need=(10*p.kg+6.25*p.h-5*p.age+(p.sex==='m'?5:-161))*p.steps+gymKcal,floor=p.sex==='m'?1500:1200;
+  if(p.age<14)return{goal:null,notes:['Unter 14 berechnet die App kein Kalorienziel. Du kannst dein Essen trotzdem eintragen. Für ein Ziel frag eine Ärztin oder einen Arzt.']};
+  /* 14 bis 17: Ziel ist der Bedarf, nie ein Defizit. Grundumsatz nach Henry 2005 (Oxford-Formel, 10 bis 18 Jahre), Aktivität mindestens 1,4 */
+  const teen=p.age<18;if(teen)p={...p,aim:p.aim==='gain'?'gain':'keep',adj:0,steps:Math.max(1.4,p.steps||1.4)};
+  const gymN=p.gymN??({0.05:2,0.1:3,0.15:5}[p.gym]||0),gymKcal=Math.round(150*gymN/7),notes=[],need=(teen?(p.sex==='m'?15.6*p.kg+2.66*p.h+299:9.4*p.kg+2.49*p.h+462):10*p.kg+6.25*p.h-5*p.age+(p.sex==='m'?5:-161))*p.steps+gymKcal,floor=p.sex==='m'?1500:1200;
   let d=p.aim==='lose'?p.def:p.aim==='gain'?-250:0;
   if(d>0&&(p.kg/(p.h/100)**2<18.5||p.preg)){d=0;notes.push('Bei Untergewicht, Schwangerschaft oder Stillzeit gibt es kein Defizit. Bitte ärztlich beraten lassen.')}
   if(p.aim==='gain'&&p.preg)d=0;
@@ -752,17 +755,18 @@ function calculate(p){
   const adj=p.aim==='lose'&&d===0?Math.max(0,p.adj||0):(p.preg?0:p.adj||0);
   if(adj){goal+=adj;if(d>0)goal=Math.max(goal,Math.min(floor,need),need-1000);notes.push(`An deinen Gewichtsverlauf angepasst: ${adj>0?'+':''}${adj} kcal.`)}
   goal=Math.round(goal/10)*10;
-  const unsafe=p.kg/(p.h/100)**2<18.5||p.preg;
+  const unsafe=teen||p.kg/(p.h/100)**2<18.5||p.preg;
   const min=Math.ceil((unsafe?need:Math.max(Math.min(floor,need),need-1000))/10)*10;
   if(p.own){goal=Math.max(min,Math.min(6000,p.own));notes.length=0;notes.push('Eigenes Ziel. Es passt sich nicht automatisch an.')}
   let e=Math.round(Math.min(p.kg,p.h-100)*(p.aim==='keep'?1.4:1.8)),f=Math.round(goal*0.28/9),c;
   /* eigene Nährwerte; leere Kohlenhydrate = Rest bis zum Kalorienziel */
   const m=p.macros;if(m){const x=(v,k)=>m.pct?Math.round(goal*v/100/k):v;e=x(m.e,4);f=x(m.f,9);if(m.c!=null)c=x(m.c,4);else if(m.pct)c=x(100-m.e-m.f,4);notes.push('Eigene Nährwerte'+(m.c==null?', Kohlenhydrate füllen den Rest auf.':'.'))}
   c??=Math.max(0,Math.round((goal-4*e-9*f)/4));
+  if(teen)notes.unshift('So viel Energie braucht dein Körper ungefähr am Tag. Du wächst noch, deshalb gibt es bis 18 kein Defizit, und etwas mehr zu essen ist völlig okay. Wenn du abnehmen möchtest, besprich das mit einer Ärztin oder einem Arzt.');
   if(gymN)notes.push(`Gym: ${gymN} × 150 kcal pro Woche, also ${gymKcal} kcal pro Tag im Schnitt.`);
   return{goal,e,c,f,notes,need,min};
 }
-function finish(){A.date=today();delete A.adj;delete A.adjDate;delete A.own;delete A.macros;S.profile=A;S.goal=calculate(A).goal;save('profile');save('goal');show('me')}
+function finish(){if(A.age<18&&A.aim==='lose')A.aim='keep';A.date=today();delete A.adj;delete A.adjDate;delete A.own;delete A.macros;S.profile=A;S.goal=calculate(A).goal;save('profile');save('goal');show('me')}
 $('again').onclick=start;
 $('ownSave').onclick=()=>{
   const v=Math.round(num('own')),p=S.profile;if(!p)return;
@@ -842,8 +846,9 @@ function render(){
   adapt();const day=$('date').value,fut=day>today(),items=(fut?S.vor:S.days)[day]||[],plan=S.profile?calculate(S.profile):null;if(plan)S.goal=plan.goal;
   const t=items.reduce((a,x)=>({k:a.k+x.k,e:a.e+x.e,c:a.c+x.c,f:a.f+x.f}),{k:0,e:0,c:0,f:0});
   const left=S.goal?Math.round(S.goal-t.k):null;
-  count(S.goal?Math.abs(left):Math.round(t.k));
-  $('lab').textContent=S.goal?(left>=0?(fut?'Noch frei':'Noch übrig'):'Über dem Ziel'):fut?'Geplant':'Gegessen';
+  const teen=S.profile?.age<18,satt=teen&&left<0; /* unter 18 ist mehr als der Bedarf nie „zu viel“ */
+  count(S.goal&&!satt?Math.abs(left):Math.round(t.k));
+  $('lab').textContent=S.goal?(left>=0?(teen?'Noch bis zum Bedarf':fut?'Noch frei':'Noch übrig'):satt?'Bedarf gedeckt 👍':'Über dem Ziel'):fut?'Geplant':'Gegessen';
   $('sub').textContent=S.goal?`${Math.round(t.k).toLocaleString('de-DE')} von ${S.goal.toLocaleString('de-DE')} ${fut?'geplant':'gegessen'}`:'Kein Tagesziel';
   $('pct').textContent=S.goal?Math.round(t.k/S.goal*100)+' %':'–';
   $('dayTxt').textContent=new Date(day).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
@@ -1102,7 +1107,7 @@ function weekly(){
   const days=Array.from({length:7},(_,i)=>daysAgo(6-i)),sum=(d,key)=>(S.days[d]||[]).reduce((a,x)=>a+x[key],0);
   const kcal=days.map(d=>sum(d,'k')),used=days.filter(d=>(S.days[d]||[]).length),avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/(a.length||1));
   const max=Math.max(S.goal||0,...kcal,1),bars=el('div',null,'wbars');
-  days.forEach((d,i)=>{const col=el('div'),track=el('div'),bar=el('i');bar.style.height=kcal[i]/max*100+'%';if(S.goal&&kcal[i]>S.goal)bar.className='over';
+  days.forEach((d,i)=>{const col=el('div'),track=el('div'),bar=el('i');bar.style.height=kcal[i]/max*100+'%';if(S.goal&&kcal[i]>S.goal&&!(S.profile?.age<18))bar.className='over';
     track.append(bar);col.title=Math.round(kcal[i])+' kcal';col.append(track,el('span',new Date(d).toLocaleDateString('de-DE',{weekday:'short',timeZone:'UTC'})));bars.append(col)});
   const stats=el('div',null,'macros');
   for(const [n,v] of [['Ø kcal',avg(used.map(d=>sum(d,'k')))],['Ø Eiweiß',avg(used.map(d=>sum(d,'e')))+' g'],['Ø Wasser',(avg(days.map(waterTotal).filter(Boolean))/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' l']]){const c=el('div');c.append(el('b',String(v)),el('div',n,'mut'));stats.append(c)}
@@ -1769,7 +1774,7 @@ $('bkLoad').onclick=async()=>{
 $('bkFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f){armed='';bkRead((await f.text()).trim())}};
 /* Neue Version erkennen (nur auf GitHub Pages): version.txt am Zwischenspeicher vorbei lesen und neu laden.
    Nicht, während etwas eingegeben wird oder ein Fenster offen ist. */
-const VERSION='2027-01-02-1014';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
+const VERSION='2027-01-02-1100';let checked=0;$('ver').textContent=VERSION==='dev'?'':'Version '+VERSION;
 async function checkUpdate(){
   if(VERSION==='dev'||document.hidden||Date.now()-checked<30000)return;checked=Date.now();
   try{
